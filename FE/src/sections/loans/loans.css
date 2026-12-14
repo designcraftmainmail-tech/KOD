@@ -1,0 +1,55 @@
+.loans-workspace {
+  --panel-radius: 1.4em;
+  --panel-border: linear-gradient(135deg, #ffffff80, #ffffff08 47%, #ffffff25 85%, #ffffff65);
+  --loan-gap: clamp(.8rem, 1.25vw, 1.5rem);
+  font-size: clamp(.75rem, .86vw, .95rem);
+}
+.loans-layout, .loan-summary, .loan-stats, .loan-balances {
+  display: grid;
+  gap: var(--loan-gap);
+  min-width: 0;
+}
+.loans-layout > *, .loan-stats > *, .loan-balances > * { min-width: 0; }
+.loan-stats .small-stat { padding: 1.6em; min-height: 11em; }
+.loan-stats .small-stat > div:last-child { font-size: clamp(1rem, 1.27vw, 1.6rem); }
+.loan-balance {
+  --dropdown-bg: rgb(0 0 0 / 30%);
+  border-radius: var(--panel-radius);
+  padding: 2em 1.5em;
+}
+.loan-balance.outstanding { background: linear-gradient(45deg, #211516, #920006 31%, #ffa4a6); }
+.loan-balance.repaid { background: linear-gradient(45deg, #07121c, #044576 31%, #afe0ff); }
+.loan-balance.overdue { background: linear-gradient(45deg, #211800, #977000 40%, #ffe997); }
+.loan-balance > div:last-child { font-size: clamp(1.25rem, 1.68vw, 2rem); }
+.loan-balance .dropdown { text-shadow: 0 1px 3px #000; }
+.loan-register { scroll-margin-block: 8rem; }
+.loan-register .loan-section { margin: 0; }
+.loan-register .loan-section .loan-toolbar button.profile-toggle { background: #612439; }
+.loan-register [data-profile="Sponsor"] .loan-toolbar button.profile-toggle { background: #124676; }
+.loans-layout .payment-queue { grid-area: auto; contain: none; height: 32rem; }
+@media (min-width: 36rem) {
+  .loan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 48rem) {
+  .loan-balances { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .loan-stats { grid-template-columns: 1fr 1.4fr 1.4fr 1fr; }
+}
+@media screen and (min-width: 75rem) {
+  .loans-layout { grid-template-columns: minmax(0, 3fr) minmax(19rem, 1fr); gap: 1.8vw 2.5vw; }
+  .loans-layout .payment-queue { grid-area: 1 / 2 / 3 / 3; contain: size; height: auto; }
+  .loan-register .loan-section { padding: 1.3vw; font-size: clamp(.675rem, .78vw, .9rem); }
+  .loan-register .loan-scroll :is(th,td) { padding-inline: .35em; }
+  .loan-register .borrower-avatar { width: 3.2em; }
+  .loan-register .loan-toolbar { gap: .6em; }
+  .loan-register .loan-toolbar > div:first-child { gap: .4em; }
+  .loan-register .loan-section .loan-toolbar button:not(.dropdown-root *) { font-size: .9em; padding-inline: .8em; }
+  .loan-register .loan-toolbar input { font-size: .9em; }
+  .loan-register .loan-toolbar .relative:has(input) { width: 17em; }
+  .loan-register .loan-toolbar .dropdown { min-width: 8em; font-size: .9em; }
+}
+@media print {
+  .loans-workspace .loan-summary, .loans-workspace .payment-queue { display: none; }
+  .loans-layout { display: block; }
+}

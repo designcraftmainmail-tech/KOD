@@ -1,0 +1,167 @@
+.loan-section {
+  --loan-surface: #002b4c;
+  --dropdown-bg: rgb(255 255 255 / 10%);
+  margin-block: 1.5rem;
+  padding: clamp(1rem, 2.3vw, 2.75rem);
+  background: linear-gradient(var(--loan-surface), #00192b);
+  border-radius: 1.5rem;
+  font-size: clamp(.75rem, .9vw, .95rem);
+}
+
+.loan-section[data-profile="Sponsor"] {
+  --loan-surface: #480e19;
+}
+
+.loan-toolbar, .loan-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+
+.loan-section :is(.loan-toolbar, .loan-pages, dialog) button:not(.dropdown-root *) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  background: var(--dropdown-bg);
+  border-radius: 999px;
+  padding: .55rem .9rem;
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.loan-section button:disabled { opacity: .55; cursor: default; }
+.loan-section dialog:has(.send-reminder) {
+  background: linear-gradient(155deg, #01080e, #001626 55%, #0b2a42);
+  border: 1px solid rgb(255 255 255 / 15%);
+}
+.loan-section dialog button.send-reminder:not(.dropdown-root *) {
+  background: white;
+  color: black;
+  min-width: 6rem;
+}
+.loan-section dialog button.send-reminder:enabled:hover { background: #e5e5e5; }
+.loan-section :is(.loan-toolbar, .loan-pages, dialog) button:not(.dropdown-root *, .send-reminder):enabled:hover { background: #ffffff38; }
+.loan-section :is(.loan-toolbar, .loan-pages) button:is([aria-pressed=true], [aria-current=page]) {
+  background: white;
+  color: var(--color-navbar);
+}
+.loan-toolbar .dropdown, .loan-toolbar button:has(svg) { min-height: 2.5rem; }
+.loan-toolbar .dropdown {
+  min-width: 8.75rem;
+  padding-inline: 1.75rem;
+  text-align-last: center;
+}
+.loan-toolbar .dropdown-root { --menu-surface: var(--loan-surface); }
+.loan-toolbar input:focus-visible { background: var(--dropdown-bg); }
+.loan-scroll {
+  --loan-row-height: calc(4.5em + 2.25rem);
+  position: relative;
+  overflow-x: auto;
+  margin-block: 2rem 1rem;
+}
+@media screen {
+  .loan-scroll tbody tr { height: var(--loan-row-height); }
+}
+.loan-scroll:focus-visible { background: #ffffff08; }
+.loan-scroll table { width: 100%; text-align: left; white-space: nowrap; }
+.loan-scroll :is(th,td) { padding: .65rem .75rem; font-weight: 400; }
+.loan-scroll tr > :first-child { padding-left: 0; }
+.loan-scroll tr > :last-child { padding-right: 0; }
+.loan-scroll thead th { padding-bottom: 1.2rem; }
+.loan-scroll strong { display: block; font-size: 1.17em; font-weight: 600; margin-bottom: .25rem; }
+.loan-scroll small { display: block; margin-top: .2rem; font-size: .88em; }
+.borrower-avatar {
+  display: grid;
+  place-items: center;
+  width: 4em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #175361;
+  font-weight: 600;
+}
+.loan-scroll tr:nth-child(2n) .borrower-avatar { background: #71394b; }
+.loan-scroll tr:nth-child(3n) .borrower-avatar { background: #764623; }
+.loan-pages { justify-content: end; gap: .4rem; }
+.loan-pages button { min-width: 2.25rem; }
+
+@media screen and (width < 75rem) {
+  .loan-toolbar .dropdown { width: 100%; min-width: 0; }
+  .loan-scroll {
+    --loan-row-height: 10.5rem;
+    margin-top: 1.5rem;
+  }
+  .loan-scroll table, .loan-scroll thead, .loan-scroll tbody {
+    display: block;
+    white-space: normal;
+  }
+  .loan-scroll tr:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 4.5rem;
+    gap: .25rem .5rem;
+  }
+  .loan-scroll tr > :is(:first-child, :nth-child(3), :nth-child(4)),
+  .loan-scroll thead th:nth-child(6) { display: none; }
+  .loan-scroll :is(th, td) { padding: 0; }
+  .loan-scroll thead th { align-self: center; padding-bottom: .5rem; }
+  .loan-scroll tbody tr {
+    padding-top: 1rem;
+    grid-template-rows: 1fr auto;
+  }
+  .loan-scroll td:nth-child(6) {
+    grid-area: 2 / 1 / 3 / -1;
+    width: 100%;
+  }
+  .loan-scroll td:nth-child(7) { grid-area: 1 / 3; }
+  .loan-scroll td:nth-child(5) { padding-top: .25rem; }
+  .loan-scroll td:nth-child(2) > div { align-items: flex-start; }
+  .borrower-avatar { flex-shrink: 0; }
+  .loan-section .loan-toolbar button:not(.dropdown-root *) { padding-inline: .7rem; }
+}
+
+@media screen and (width < 36rem) {
+  .loan-section { padding-inline: .75rem; }
+  .loan-scroll { --loan-row-height: 11rem; }
+  .loan-scroll tr:not(.hidden) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 3rem;
+    column-gap: .25rem;
+  }
+  .loan-scroll td:nth-child(2) > div { gap: .4rem; }
+  .loan-scroll strong { font-size: 1em; }
+  .loan-scroll thead th { font-size: .9em; }
+  .loan-scroll thead th:last-child { overflow-wrap: anywhere; }
+  .borrower-avatar { width: 2.5em; }
+  .loan-toolbar > div:first-child { width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .loan-section .loan-toolbar > div:first-child button { flex-shrink: 0; padding-inline: .55rem; }
+  .loan-toolbar .dropdown { min-width: 0; padding-inline: .6rem 1.4rem; }
+  .loan-toolbar .dropdown svg { right: .5rem; }
+  .loan-toolbar input { padding-inline: 2rem .5rem; }
+  .loan-toolbar .relative > svg:first-child { left: .6rem; }
+  .loan-pages { gap: .25rem; }
+  .loan-section .loan-pages button { min-width: 2rem; padding-inline: .5rem; }
+}
+
+@media screen and (width < 23rem) {
+  .loan-scroll .borrower-avatar { display: none; }
+}
+
+@media print {
+  body:has(.print-selected) .loan-section:not(.print-selected) { display: none; }
+  body:has(.loan-section) :is(header, .dashboard-grid, .loan-toolbar, .loan-pages, .borrower-avatar, dialog, .loan-scroll tr > :last-child) {
+    display: none;
+  }
+  body:has(.loan-section) :is(.overview, .loan-section, div:has(> .overview)) {
+    background: white;
+    color: black;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    min-height: 0;
+    animation: none;
+  }
+  .loan-scroll { overflow: visible; }
+  .loan-scroll table { white-space: normal; font-size: 8pt; }
+  .loan-scroll tr { break-inside: avoid; }
+  .loan-scroll :is(th,td) { padding: 5pt 2pt; }
+}

@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@import "@fontsource-variable/google-sans-flex/index.css";
+
+@theme {
+  --font-sans: "Google Sans Flex Variable", Arial, Helvetica, sans-serif;
+  --color-field: #1f1f1f;
+  --color-navbar: #070505;
+  --color-nav-item: #211e1e;
+  --color-muted: #b3b3b3;
+  --color-scroll-thumb: #687e90;
+  --color-scroll-track: #0b1823;
+  --radius-control: 0.75rem;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(dialog:modal) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+dialog:modal {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body {
+  background: black;
+  color-scheme: dark;
+}
+
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: var(--color-scroll-track);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-scroll-thumb);
+      border: 2px solid var(--color-scroll-track);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-muted);
+    }
+
+    @media (width < 48rem) {
+      ::-webkit-scrollbar { height: 3px; }
+      ::-webkit-scrollbar-thumb:horizontal { border: 0; }
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-scroll-thumb) var(--color-scroll-track);
+    }
+  }
+}
+
+:focus-visible {
+  outline: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+label:has(input[type="checkbox"]:focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button[aria-label]:focus-visible {
+  background-color: var(--color-white);
+  color: var(--color-field);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-page {
+    animation: page-enter 180ms ease-out;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@layer components {
+  .dropdown {
+    @apply relative min-h-7 cursor-pointer rounded-full py-1 pr-9 pl-4 text-white hover:brightness-125;
+    background: var(--dropdown-bg, var(--color-field));
+    font-size: max(.86em, .75rem);
+  }
+
+  .dropdown-root:has(:popover-open) .dropdown svg { rotate: 180deg; }
+
+  .dropdown-menu {
+    @apply fixed inset-auto m-0 min-w-36 overflow-y-auto rounded-2xl border border-white/15 p-1.5 text-sm text-white shadow-2xl;
+    background: linear-gradient(155deg, var(--menu-surface, var(--color-field)), var(--color-navbar));
+  }
+
+  .dropdown-menu:popover-open { display: grid; gap: .2rem; }
+
+  .dropdown-menu button {
+    @apply relative min-h-11 cursor-pointer rounded-xl px-5 text-center font-medium hover:bg-white/10 focus-visible:bg-white/15 motion-safe:transition-colors;
+  }
+
+  .dropdown-menu button[aria-checked="true"] {
+    @apply bg-white text-black;
+  }
+
+  .dropdown-menu button[aria-checked="true"]::before {
+    content: "";
+    @apply absolute top-1/2 left-2.5 size-1.5 -translate-y-1/2 rounded-full bg-current;
+  }
+
+  .input-field {
+    @apply px-4 block h-[2.875rem] w-full rounded-lg border border-muted bg-field text-base text-white placeholder:text-muted focus:border-white sm:text-sm;
+  }
+}

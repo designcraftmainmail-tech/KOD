@@ -1,0 +1,124 @@
+.assets-workspace {
+  --panel-radius: 1.4em;
+  --panel-border: linear-gradient(135deg, #ffffff80, #ffffff08 47%, #ffffff25 85%, #ffffff65);
+  --menu-surface: #10334e;
+  font-size: clamp(.75rem, .94vw, .95rem);
+}
+.asset-stat {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .5em;
+  min-height: 11.7em;
+  padding: 1.35em 2.8em;
+  box-shadow: none;
+}
+.asset-gold { min-height: 10.4em; line-height: 1.3; }
+.asset-gold > div { font-size: min(1.4em, 9.7cqi); }
+.asset-stat svg:not(.dropdown svg) { width: 1.5em; height: 1.5em; }
+.asset-value { background: linear-gradient(30deg, #060e15, #001b30 58%, #2a3c4c); }
+.asset-value > div:first-child > svg { color: var(--color-green-500); }
+.asset-bank {
+  --dropdown-bg: #806000;
+  --menu-surface: #554108;
+  background: linear-gradient(28deg, #43463e, #71600b 50%, #68604d);
+}
+.asset-bank > div:first-child > svg { color: var(--color-yellow-400); }
+.asset-stat small { font-size: .52em; }
+.asset-total {
+  font-size: min(1.95em, 9.95cqi);
+  line-height: 1.25;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.asset-register {
+  --dropdown-bg: #ffffff1c;
+  background: linear-gradient(160deg, #002b4b, #001b30);
+}
+.asset-register .dash-chip:not([aria-pressed=true]) { background: var(--dropdown-bg); color: white; }
+.asset-register .input-field {
+  height: 2.15rem;
+  background: transparent;
+  padding-inline: 2.5rem .7rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  border-color: white;
+}
+.asset-register .input-field:focus { background: #ffffff10; }
+.asset-register th { font-weight: 400; font-size: .9em; padding-bottom: .8em; }
+.asset-register td { height: 5em; }
+.asset-register td:not(:last-child) { padding-right: .6em; }
+.asset-register strong { font-weight: 600; font-size: 1.05em; }
+.asset-register small { display: block; margin-top: .2em; color: #c0d1e0; }
+.asset-symbol svg { width: 50%; height: 50%; }
+.asset-register td:first-child strong { font-weight: 500; }
+.asset-register .dropdown > svg { display: none; }
+.asset-register .dropdown { padding-inline: 1.6em; }
+.asset-register .dropdown::before {
+  content: "";
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: middle;
+  margin-right: 1em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 2v14m-5-5 5 5 5-5M3 15v6h18v-6'/%3E%3C/svg%3E") center/contain;
+}
+@media screen and (min-width: 64rem) {
+  .overview:has(.assets-workspace) { padding-inline: 1vw; }
+  .assets-workspace { font-size: clamp(.66rem, .94vw, .95rem); }
+  .asset-stat { padding-inline: min(2.8em, 2.6vw); }
+  .asset-stat .dropdown { min-height: 2.4em; font-size: .8em; padding-inline: 1.3em 3em; }
+  .asset-stat .dropdown svg { width: .8em; right: 1.3em; }
+  .asset-register { padding: 1.7em 2.3em; border-radius: var(--panel-radius); }
+  .asset-register .dash-chip, .asset-register .dropdown { font-size: max(.62em, 8px); min-height: 2.5em; padding-inline: 1.25em; }
+  .asset-register .dropdown { min-height: 3em; padding-inline: 2em; }
+  .asset-toolbar > div { gap: .85em; }
+  .asset-toolbar { margin-bottom: 2.2em; }
+  .asset-search { width: 18.2em; }
+  .asset-search svg { width: 1.2em; left: 2.2em; fill: white; }
+  .asset-register .input-field { height: 3.4em; font-size: max(.64em, 8px); padding-left: 6em; }
+  .asset-register td { height: 3.82em; }
+  .asset-register td:last-child button { width: 1em; height: 1.5em; }
+  .asset-register th { font-size: .78em; padding-bottom: 1em; }
+  .asset-register th:nth-child(2) { width: 29%; }
+  .asset-register small { font-size: max(.62em, 8px); }
+  .asset-symbol { width: 2.5em; height: 2.5em; }
+  .asset-register > div:last-child { margin: 1em -1.1em 0 0; gap: .4em; }
+  .asset-register > div:last-child button { min-height: 2em; padding-block: .2em; }
+}
+@media (min-width: 48rem) and (max-width: 64rem) {
+  .asset-stat { padding-inline: 1.4em; }
+}
+@media (max-width: 40rem) {
+  .asset-register td { height: 7em; }
+  .asset-register .input-field { height: 2.65rem; font-size: 1rem; }
+}
+@media print {
+  body:has(.assets-workspace) header, .asset-register tr > :last-child:not([colspan]) { display: none; }
+  body:has(.assets-workspace) :is(.overview, div:has(> .overview), .asset-register, .asset-register small) {
+    background: white;
+    color: black;
+    padding: 0;
+  }
+  .asset-register tr { break-inside: avoid; }
+  .asset-register th:nth-child(2) { display: table-cell; }
+}
+.asset-form { display: grid; gap: 1.75rem; padding-top: 1rem; }
+.asset-form .input-field:not(.asset-amount input, .term-line input) {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--dropdown-bg);
+  padding-inline: 1.5rem;
+  text-align: left;
+  font-size: inherit;
+}
+.asset-form .input-field:not(.asset-amount input):focus { border-color: white; }
+.asset-form .asset-amount .input-field { padding-inline: .25rem 3rem; font-size: 1.25rem; }
+.asset-form [aria-label] { min-width: 0; }
+.asset-form .date-calendar { left: 0; right: auto; }
+@media (min-width: 40rem) {
+  .asset-form .deposit-maturity .date-calendar { left: auto; right: 0; }
+}
