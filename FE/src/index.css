@@ -110,7 +110,12 @@ button[aria-label]:focus-visible {
     background: linear-gradient(155deg, var(--menu-surface, var(--color-field)), var(--color-navbar));
   }
 
-  .dropdown-menu:popover-open { display: grid; gap: .2rem; }
+  .dropdown-menu:popover-open {
+    display: grid;
+    height: max-content;
+    grid-auto-rows: max-content;
+    gap: .2rem;
+  }
 
   .dropdown-menu button {
     @apply relative min-h-11 cursor-pointer rounded-xl px-5 text-center font-medium hover:bg-white/10 focus-visible:bg-white/15 motion-safe:transition-colors;
