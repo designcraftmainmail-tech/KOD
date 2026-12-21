@@ -1,7 +1,10 @@
+import { partyTypes } from "../../data/borrowers";
+import { useRegister } from "../../context/register";
+import { matches, type PartyType } from "../../data/borrowers";
 import { useState } from "react";
 import { Link } from "react-router";
-import { balances, demoPeople, type Person } from "../../data/borrowers";
-import { money, type Profile } from "../../data/loans";
+import { balances, type Person } from "../../data/borrowers";
+import { money } from "../../data/loans";
 import { months } from "../../data/payments";
 import { useToast } from "../../context/useToast";
 import InputField from "../../components/InputField";
@@ -17,8 +20,8 @@ const statuses = ["All", "Active", "Blocked"] as const;
 type Status = typeof statuses[number];
 
 export default function BorrowerDirectory() {
-  const [people, setPeople] = useState(demoPeople);
-  const [role, setRole] = useState<Profile>("Borrower");
+  const {people,setPeople} = useRegister();
+  const [role, setRole] = useState<PartyType>("Borrower");
   const [month, setMonth] = useState(months[0].value);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("All");
@@ -26,7 +29,7 @@ export default function BorrowerDirectory() {
   const [creating, setCreating] = useState(false);
   const toast = useToast();
   const current = people.find(person => person.id === selected);
-  const group = people.filter(person => person.role === role);
+  const group = people.filter(person => matches(person.role,role));
   const blocked = group.filter(person => person.blocked).length;
   const counts = { All: group.length, Active: group.length - blocked, Blocked: blocked };
   const search = query.trim().toLowerCase();
@@ -35,7 +38,7 @@ export default function BorrowerDirectory() {
     [person.name, person.id, person.phone, person.email].some(field => field.toLowerCase().includes(search))
   );
 
-  function reset(next: Profile) {
+  function reset(next: PartyType) {
     setRole(next);
     setQuery("");
     setStatus("All");
@@ -56,13 +59,13 @@ export default function BorrowerDirectory() {
           <span>/</span><strong>Borrower_2</strong>
         </div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="grid w-full grid-cols-2 rounded-full bg-field p-1 text-sm sm:w-auto">
-            {(["Borrower", "Sponsor"] as const).map(item =>
+          <div className="grid w-full sm:grid-cols-5 rounded-2xl bg-field p-1 text-sm sm:w-auto">
+            {partyTypes.map(item =>
               <button key={item} aria-pressed={role === item} onClick={() => reset(item)}
                 className="min-h-10 cursor-pointer rounded-full px-2 hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-black sm:px-5">
-                {item}s
+                {item}
                 <span className="block text-xs sm:ml-2 sm:inline">
-                  {people.filter(person => person.role === item && !person.blocked).length}/{people.filter(person => person.role === item).length}
+                  {people.filter(person => matches(person.role,item) && !person.blocked).length}/{people.filter(person => matches(person.role,item)).length}
                   <span> active</span>
                 </span>
               </button>)}
@@ -94,7 +97,7 @@ export default function BorrowerDirectory() {
             </div>
           </div>
           <div className="directory-columns hidden px-4 pb-3 text-sky-100/80 md:grid" aria-hidden="true">
-            <span>{role}</span><span>Phone</span><span>Open {role === "Borrower" ? "loans" : "fundings"}</span>
+            <span>Name</span><span>Party Type</span><span>Phone</span><span>Open agreements</span>
             <span>Outstanding</span><span>Status</span>
           </div>
           <ul className="divide-y divide-white/10">
@@ -112,12 +115,12 @@ export default function BorrowerDirectory() {
                         <span className="text-muted">{person.id}</span>
                       </span>
                     </span>
-                    <span className="wrap-anywhere max-md:col-span-full max-md:row-start-2 max-md:pl-14">{person.phone}</span>
+                    <span>{person.role}</span><span className="wrap-anywhere max-md:col-span-full max-md:row-start-2 max-md:pl-14">{person.phone}</span>
                     <span className="max-md:col-span-full max-md:row-start-3 max-md:pl-14">
-                      <span className="text-muted md:hidden">Open {role === "Borrower" ? "loans" : "fundings"}　</span>{open.length}
+                      <span className="text-muted md:hidden">Open agreements&#x3000;</span>{open.length}
                     </span>
                     <span className="font-medium wrap-anywhere tabular-nums max-md:col-span-full max-md:row-start-4 max-md:pl-14">
-                      <span className="text-muted md:hidden">Outstanding　</span>{money(outstanding)}
+                      <span className="text-muted md:hidden">Outstanding&#x3000;</span>{money(outstanding)}
                     </span>
                     <span className={person.blocked ? "text-red-300" : "text-emerald-300"}>{person.blocked ? "Blocked" : "Active"}</span>
                     <span className="text-xl text-sky-200" aria-hidden="true">›</span>

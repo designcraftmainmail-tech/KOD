@@ -1,5 +1,6 @@
+import { partyTypes, type PartyType } from "../../data/borrowers";
 import type { Person } from "../../data/borrowers";
-import type { Profile } from "../../data/loans";
+
 import InputField from "../InputField";
 
 export function Avatar({ name, photo }: { name: string; photo?: string }) {
@@ -12,10 +13,10 @@ export function Avatar({ name, photo }: { name: string; photo?: string }) {
 type Props = {
   list: Person[];
   active?: Person;
-  role: Profile;
+  role: PartyType;
   search: string;
   onSearch: (value: string) => void;
-  onRole: (role: Profile) => void;
+  onRole: (role: PartyType) => void;
   onPick: (id: string) => void;
 };
 
@@ -23,9 +24,9 @@ export default function Directory({ list, active, role, search, onSearch, onRole
   return (
     <section aria-label="User directory" className="rounded-2xl bg-white p-3 text-black">
       <div className="grid grid-cols-2 gap-2">
-        {(["Borrower", "Sponsor"] as const).map(item => (
+        {partyTypes.map(item => (
           <button key={item} type="button" aria-pressed={role === item} onClick={() => onRole(item)}
-            className="cursor-pointer rounded-full bg-neutral-200 px-4 py-2 aria-pressed:bg-field aria-pressed:text-white">{item}s</button>
+            className="cursor-pointer rounded-full bg-neutral-200 px-4 py-2 aria-pressed:bg-field aria-pressed:text-white">{item}</button>
         ))}
       </div>
       <div className="my-4 w-full">
@@ -33,6 +34,7 @@ export default function Directory({ list, active, role, search, onSearch, onRole
           value={search} onChange={event => onSearch(event.target.value)}
           className="h-9 rounded-full border-neutral-500 bg-white text-xs text-black placeholder:text-neutral-600 focus:border-black sm:text-xs [color-scheme:light]" />
       </div>
+      <div className="mb-2 flex justify-between px-2 text-xs font-medium"><span>Name &amp; code</span><span>Party Type</span></div>
       <div className="directory-list grid max-h-72 gap-2 overflow-y-auto">
         {list.map(person => (
           <button type="button" key={person.id} onClick={() => onPick(person.id)} aria-pressed={active?.id === person.id}
@@ -43,7 +45,7 @@ export default function Directory({ list, active, role, search, onSearch, onRole
               <small className="block">{person.id}</small>
               <small className="block truncate">{person.phone}</small>
             </span>
-            <span className={`size-2 shrink-0 rounded-full ${person.blocked ? "bg-red-500" : person.loans.some(loan => loan.status === "Overdue") ? "bg-amber-500" : "bg-green-600"}`}>
+            <small>{person.role}</small><span className={`size-2 shrink-0 rounded-full ${person.blocked ? "bg-red-500" : person.loans.some(loan => loan.status === "Overdue") ? "bg-amber-500" : "bg-green-600"}`}>
               <span className="sr-only">{person.blocked ? "Blocked" : person.loans.some(loan => loan.status === "Overdue") ? "Overdue" : "Active"}</span>
             </span>
           </button>

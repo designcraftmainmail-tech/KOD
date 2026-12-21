@@ -1,23 +1,24 @@
 import { useState } from "react";
-import { bars, type Period } from "../../data/dashboard";
+import { type Period } from "../../data/dashboard";
 import { CountUp } from "./DashboardEntrance";
 import Amount from "./Amount";
 import PeriodPicker from "./PeriodPicker";
 
 type Props = {
+  heading?: string;
   kind: "paid" | "expense";
-  getSeries?: (period: Period) => typeof bars.Monthly;
+  getSeries: (period: Period) => {label:string; paid:number; expense:number}[];
 };
 
-export default function CashFlowCard({ kind, getSeries }: Props) {
+export default function CashFlowCard({ kind, getSeries, heading }: Props) {
   const [period, setPeriod] = useState<Period>("Monthly");
   const paid = kind === "paid";
-  const title = paid ? (getSeries ? "Total Money Collected" : "Total Loan Paid") : "Total Expense";
-  const series = getSeries ? getSeries(period) : bars[period];
+  const title = heading ?? (paid ? "Receipts" : "Payouts");
+  const series = getSeries(period);
   const [active, setActive] = useState<string | null>(null);
-  const total = getSeries ? series.at(-1)?.[kind] ?? 0 : series.reduce((sum, item) => sum + item[kind], 0);
+  const total = series.at(-1)?.[kind] ?? 0;
   const previous = series.at(-2)?.[kind];
-  const change = getSeries ? (previous ? Math.round((total - previous) / previous * 100) : null) : 10;
+  const change = previous ? Math.round((total - previous) / previous * 100) : null;
   const peak = Math.max(1, ...series.map(item => item[kind]));
   const current = series.find(item => item.label === active);
   return (

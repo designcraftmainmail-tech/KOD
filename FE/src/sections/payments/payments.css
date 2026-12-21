@@ -218,15 +218,17 @@
   .payment-table tr:not(.hidden) {
     display: grid;
     grid-template-columns: 1fr auto;
-    height: 8.5rem;
+    min-height: 8.5rem;
+    height: auto;
+    padding-block: .75rem;
+    overflow-wrap: anywhere;
     align-content: center;
     align-items: center;
-    border-bottom: 1px solid #ffffff20;
   }
   .payment-table td:nth-child(2) { grid-area: 1 / 1; }
   .payment-table td:nth-child(2) > div { gap: .4rem; }
-  .payment-table td:nth-child(4) { grid-area: 1 / 2; }
-  .payment-table td:nth-child(5) { grid-area: 2 / 2; }
+  .payment-table td:nth-child(6) { grid-area: 1 / 2; }
+  .payment-table td:nth-child(7) { grid-area: 2 / 2; }
   .payment-table td:nth-child(even), .payment-table td:nth-child(5) { text-align: right; }
 }
 @media print {

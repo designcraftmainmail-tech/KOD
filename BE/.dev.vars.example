@@ -1,0 +1,7 @@
+ALLOWED_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
+RECOVERY_REDIRECT_URL="http://localhost:5173/reset-password"
+SUPABASE_URL="https://PROJECT_REF.supabase.co"
+SUPABASE_PUBLISHABLE_KEY="sb_publishable_REPLACE_ME"
+DATABASE_URL="postgresql://kod_runtime.PROJECT_REF:ENCODED_PASSWORD@POOLER_HOST:6543/postgres"
+# Only the loopback pnpm dev launcher permits password-only business access.
+MFA_REQUIRED=false

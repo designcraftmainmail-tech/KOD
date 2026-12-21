@@ -22,7 +22,7 @@ export default function LoanRow({ loan, onAction, sponsor, hiddenOnScreen }: Pro
           </span>
           <div>
             <strong>{loan.name}</strong>
-            <small>{loan.type}</small>
+            <small>{loan.agreement && loan.agreement.kind+" · "}{loan.type}</small>
             <small>{loan.phone}</small>
             <b className="mt-1 block min-[75rem]:hidden print:hidden">{loan.id}</b>
           </div>
@@ -45,8 +45,8 @@ export default function LoanRow({ loan, onAction, sponsor, hiddenOnScreen }: Pro
         </div>
       </td>
       <td className="text-right">
-        <button type="button" disabled={sponsor && !loan.payment}
-          aria-label={`${sponsor ? "Record payment" : "View alert"} for ${loan.id}, ${loan.status}`}
+        <button type="button" disabled={sponsor && !loan.payment && !loan.agreement}
+          aria-label={`${loan.agreement ? "View agreement" : sponsor ? "Record payment" : "View alert"} for ${loan.id}, ${loan.status}`}
           className="inline-grid size-10 cursor-pointer place-items-center rounded-full hover:bg-white/10 focus-visible:bg-white/20"
           onClick={() => onAction(loan)}>
           {sponsor ? (

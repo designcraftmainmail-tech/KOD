@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
+import { DashboardProgress } from "../../context/dashboard-progress";
 
-export const DashboardProgress = createContext(1);
 const format = new Intl.NumberFormat("en-US");
 
 export function DashboardEntrance({ children }: { children: ReactNode }) {
@@ -33,14 +33,19 @@ export function DashboardEntrance({ children }: { children: ReactNode }) {
   return <DashboardProgress.Provider value={progress}>{children}</DashboardProgress.Provider>;
 }
 
-export function CountUp({ value }: { value: number }) {
+export function CountUp({ value, money = false }: { value: number; money?: boolean }) {
   const progress = useContext(DashboardProgress);
-  const final = format.format(value);
-  if (progress === 1) return <>{final}</>;
+  const number = money ? new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : format;
+  const final = number.format(value);
+  function display(text: string) {
+    if (!money) return text;
+    return <>{text.slice(0, -3)}<span className="in-[.dashboard-grid]:text-[.6em]">{text.slice(-3)}</span></>;
+  }
+  if (progress === 1) return <>{display(final)}</>;
   return (
     <>
       <span className="sr-only">{final}</span>
-      <span aria-hidden="true">{format.format(Math.round(value * progress) || 0)}</span>
+      <span aria-hidden="true">{display(number.format(money ? value * progress : Math.round(value * progress) || 0))}</span>
     </>
   );
 }

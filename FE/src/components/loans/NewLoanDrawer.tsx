@@ -1,3 +1,6 @@
+import { useRegister } from "../../context/register";
+import { matches, type Person } from "../../data/borrowers";
+import { choices, kinds, partyFor, products, project, type Agreement, type Due, type Kind } from "../../data/register";
 import { useEffect, useRef, useState } from "react";
 import { money, type Loan, type Profile } from "../../data/loans";
 import type { FundingTerms } from "../../data/payments";
@@ -7,10 +10,6 @@ import DrawerHeader from "../DrawerHeader";
 import DatePicker from "../DatePicker";
 import { LoanTermsFields } from "../payments/FundingFields";
 
-const types = [
-  { value: "Borrower", label: "New Funding - Sponsor" },
-  { value: "Sponsor", label: "New Funding - Loan" },
-] as const;
 const methods = [
   { value: "Bank Transfer", label: "Bank Transfer" },
   { value: "Cash", label: "Cash" },
@@ -21,31 +20,36 @@ type Props = {
   sequence: number;
   month: string;
   initialProfile: Profile;
-  borrowers: Loan[];
-  sponsors: Loan[];
   onAdd: (loan: Loan, profile: Profile) => void;
   onClose: () => void;
 };
 
-export default function NewLoanDrawer({ sequence, month, initialProfile, borrowers, sponsors, onAdd, onClose }: Props) {
+export default function NewLoanDrawer({ sequence, month, initialProfile, onAdd, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [profile, setProfile] = useState(initialProfile);
+  const {people,setPeople,contracts,setContracts}=useRegister();
+  const [kind,setKind]=useState<Kind>(initialProfile==="Sponsor"?"Sponsor":"Loan");
+  const [product,setProduct]=useState("");
+  const [funding,setFunding]=useState("0");
+  const [calc,setCalc]=useState<Agreement["method"]>("Flat");
+  const [count,setCount]=useState(1);
+  const [error,setError]=useState("");
+  const profile=partyFor[kind];
   const [contactId, setContactId] = useState("");
   const [adding, setAdding] = useState(false);
   const [mobile, setMobile] = useState("");
   const [sms, setSms] = useState(false);
   const [method, setMethod] = useState("Bank Transfer");
   const [terms, setTerms] = useState<FundingTerms>({
-    total: 100000, interest: 7.5, basis: "Year", rate: "Fixed Rate", period: 3, unit: "Year",
+    total: 120000, interest: 12, basis: "Year", rate: "Fixed Rate", period: 3, unit: "Month",
   });
   const [amount, setAmount] = useState<string | null>(null);
-  const sponsor = profile === "Sponsor";
-  const contacts = sponsor ? sponsors : borrowers;
-  const selected = contacts.find(item => item.id === contactId) ?? contacts[0];
-  const phone = adding ? mobile : selected.phone;
+  const sponsor = kind==="Sponsor" || kind==="Borrowing";
+  const contacts=people.filter(p=>matches(p.role,profile)&&!p.blocked);
+  const selected=contacts.find(p=>p.id===contactId)??contacts[0];
+  const phone=adding?mobile:selected?.phone??"";
   const number = phone.replace(/[\s()-]/g, "");
   const validPhone = /^\+?[0-9]{7,15}$/.test(number);
-  const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+  const lastDay = month==="2026-12"?19:new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
   useEffect(() => { dialog.current?.showModal(); }, []);
 
   function close() {
@@ -66,38 +70,69 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, borrowe
         const principal = terms.total;
         const months = terms.period * (terms.unit === "Year" ? 12 : 1);
         const issueDate = new Date(String(data.get("issue")) + "T00:00:00");
-        const dueDate = new Date(issueDate);
-        dueDate.setMonth(issueDate.getMonth() + 2, 0);
-        dueDate.setDate(Math.min(issueDate.getDate(), dueDate.getDate()));
-        const id = (sponsor ? "LIB-" : "LN-") + sequence;
-        const name = adding ? String(data.get("name")).trim() : selected.name;
-        const received = Number(data.get("amount"));
-        onAdd({
-          id, name, phone: phone.trim(), principal, months, paid: 0, percent: 0,
-          rate: terms.interest + "% / " + terms.basis, method: terms.rate,
-          type: sponsor ? "Sponsor funding" : "Personal loan",
-          issueDate, dueDate, issued: format(issueDate), due: format(dueDate),
-          status: "Upcoming", payment: Math.max(.01, Math.round(principal * 100 / months) / 100),
-          settlement: { method, amount: received, notes: String(data.get("notes") ?? "").trim() },
-        }, profile);
+        const value=(key:string)=>String(data.get(key)??"").trim();
+        const cents=(key:string)=>Math.round(Number(value(key))*100);
+        const opening=cents("opening");
+        const start=value("issue");
+        const openingOn=value("openingOn");
+        const base=opening||Math.round(principal*100);
+        const bp=Math.round(terms.interest*100);
+        if(calc!=="Manual" && Math.abs(terms.interest*100-bp)>0.000001)return setError("Use at most two decimal places for the interest rate.");
+        if(!Number.isSafeInteger(base)||!Number.isSafeInteger(months)||months<1) return setError("Check principal and term.");
+        if((opening&&!openingOn)||(openingOn&&openingOn<start)) return setError("Select an opening date on or after the start.");
+        const id=({Loan:"LN",Sponsor:"SP",Investment:"IN",Borrowing:"BK",Lease:"LS"})[kind]+"-"+String(sequence).padStart(3,"0");
+        const dues:Due[]=[];
+        const manual=calc==="Manual";
+        const first=value("first");
+        if(!manual && (base%months || !Number.isSafeInteger(base*bp)))return setError("Use Manual to specify exact principal and interest to the cent.");
+        if(!manual && months>1200)return setError("Use Manual for schedules longer than 1,200 monthly rows.");
+        let balance=base;
+        for(let i=0;i<(manual?count:months);i++){
+          const date=new Date(first+"T00:00:00Z");
+          if(!manual){
+            const day=date.getUTCDate();
+            date.setUTCMonth(date.getUTCMonth()+i+1,0);
+            date.setUTCDate(Math.min(day,date.getUTCDate()));
+          }
+          const due=manual?value("date"+i):date.toISOString().slice(0,10);
+          const principalDue=manual?cents("principal"+i):base/months;
+          const interest=manual?cents("interest"+i):(calc==="Flat"?base:balance)*bp/(terms.basis==="Year"?120000:10000);
+          const fee=cents(manual?"fee"+i:"fee");
+          if(!Number.isSafeInteger(interest))return setError("Interest needs fractional cents. Enter the agreed amounts using Manual.");
+          if(due<(dues[i-1]?.date??(openingOn||start))||!Number.isSafeInteger(principalDue+interest+fee)||principalDue+interest+fee<=0)
+            return setError("Enter ordered due dates and a positive total for each installment.");
+          dues.push({agreementId:sequence,sequence:i+1,date:due,principal:principalDue,interest,fee,paid:0,principalPaid:0});
+          balance-=principalDue;
+        }
+        if(balance!==0)return setError("Scheduled principal must equal the opening balance or new principal.");
+        const partyId=Math.max(...people.map(p=>p.partyId),0)+1;
+        const person:Person=adding?{partyId,id:"P-"+String(partyId).padStart(3,"0"),role:profile,
+          name:value("name"),phone,email:"",nic:"",address:"",birthday:"",blocked:false,loans:[],payments:[],files:[]}:selected;
+        if(!person)return setError("Add a compatible party first.");
+        const a:Agreement={key:sequence,code:id,partyId:person.partyId,kind,product:product||products[kind][0],
+          funding:Number(funding),start,principal:Math.round(principal*100),bp:manual?null:bp,method:calc,
+          months,openingOn,opening,notes:value("agreementNotes"),dues,basis:terms.basis,rateType:terms.rate,
+          settlement:{method,amount:Number(value("amount")),notes:value("notes")}};
+        if(adding)setPeople(prev=>[person,...prev]);
+        setContracts(prev=>[a,...prev]);
+        const loan=project(a,person);
+        const dueDate=loan.dueDate;
+        onAdd(loan,sponsor?"Sponsor":"Borrower");
         close();
         if (!sponsor && sms && validPhone) {
           const message = `KOD: Loan ${id} for ${money(principal)} was recorded on ${format(issueDate)}. First instalment due ${format(dueDate)}.`;
-          window.location.href = `sms:${number}?body=${encodeURIComponent(message)}`;
+          window.location.assign(`sms:${number}?body=${encodeURIComponent(message)}`);
         }
       }}>
-        <DrawerHeader id="loan-drawer-heading" title={sponsor ? "New Fund - Sponsor" : "Loan Details"} onClose={close} />
+        <DrawerHeader id="loan-drawer-heading" title="New Agreement" onClose={close} />
         <div className="grid items-end gap-4 sm:grid-cols-[1.25fr_1fr] sm:gap-8">
           <div>
-            <h3>Payment Type</h3>
-            <Dropdown label="Payment type" options={types} value={profile} onChange={value => {
-              if (value === profile) return;
-              setProfile(value);
-              setAdding(false);
-              resetContact();
-            }} />
+            <h3>Agreement Type</h3>
+            <Dropdown label="Agreement type" options={choices(kinds)} value={kind} onChange={value=>{
+              setKind(value);setProduct("");setFunding("0");setAdding(false);resetContact();
+            }}/>
           </div>
-          <DatePicker label="Issue date" name="issue" min={month + "-01"} max={month + "-" + lastDay} defaultValue={month + "-14"} />
+          <DatePicker label="Issue date" name="issue" min="1900-01-01" max={month + "-" + lastDay} defaultValue={month + "-14"} />
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -119,11 +154,35 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, borrowe
                 }} />
             </div>
           ) : (
-            <Dropdown label={profile} value={selected.id} onChange={id => { setContactId(id); setSms(false); }}
+            !selected?<p>Add a new {profile} to continue.</p>:<Dropdown label={profile} value={selected?.id??""} onChange={id => { setContactId(id); setSms(false); }}
               options={contacts.map(item => ({ value: item.id, label: item.name + " - " + item.id }))} />
           )}
         </div>
-        <LoanTermsFields terms={terms} onChange={setTerms} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>Product<Dropdown label="Product" options={choices(products[kind])} value={product||products[kind][0]} onChange={setProduct}/></div>
+          {!sponsor&&<div>Funding Source<Dropdown label="Funding source" value={funding} onChange={setFunding}
+            options={[{value:"0",label:"Own funds"},...contracts.filter(a=>a.kind==="Sponsor"||a.kind==="Borrowing").map(a=>({value:String(a.key),label:a.code+" · "+a.product}))]}/></div>}
+          <InputField label="Opening Date" name="openingOn" type="date" max={month+"-"+lastDay}/>
+          <InputField label="Opening Balance (LKR)" type="number" name="opening" min="0" max={terms.total} step="0.01"/>
+          <div>Calculation<Dropdown label="Calculation" options={choices(["Flat","Reducing","Manual"] as const)} value={calc} onChange={setCalc}/></div>
+          <InputField label="Agreement Notes" name="agreementNotes"/>
+        </div>
+        <LoanTermsFields manual={calc==="Manual"} terms={terms} onChange={setTerms} />
+        <fieldset className="grid gap-3">
+          <legend className="mb-2">Installments · LKR</legend>
+          {calc==="Manual"?<>
+            {Array.from({length:count},(_,i)=><div key={i} className="grid gap-2 sm:grid-cols-2">
+              <InputField label={"Due Date "+(i+1)} name={"date"+i} type="date" required/>
+              {["principal","interest","fee"].map(field=><InputField key={field} label={field[0].toUpperCase()+field.slice(1)} type="number" name={field+i} min="0" step="0.01" defaultValue="0" required/>)}
+            </div>)}
+            <button type="button" className="dash-chip" onClick={()=>setCount(count+1)}>+ Installment</button>
+            {count>1&&<button type="button" onClick={()=>setCount(count-1)}>Remove last installment</button>}
+          </>:<>
+            <p className="text-xs text-muted">Equal monthly principal from the first due date. Use Manual for irregular dates, variable charges or rounding.</p>
+            <InputField label="First Due Date" type="date" name="first" required/>
+            <InputField label="Fee per installment" type="number" name="fee" step="0.01" min="0" defaultValue="0"/>
+          </>}
+        </fieldset>
         <h2 className="text-xl font-light">Amount and Settlement Details</h2>
         <div className="grid items-end gap-4 sm:grid-cols-[1.7fr_1fr] sm:gap-8">
           <div>
@@ -151,10 +210,10 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, borrowe
             </label>
           </div>
         )}
-        <p className="text-xs text-muted">Demo only. Instalments show principal only. Changes reset when you leave Loans.</p>
+        {error&&<p role="alert" className="text-red-300">{error}</p>}
         <div className="mt-auto flex justify-end gap-3">
           <button type="button" onClick={close} className="min-h-11 cursor-pointer rounded-full bg-field px-6">Cancel</button>
-          <button type="submit" className="min-h-11 cursor-pointer rounded-full bg-white px-6 text-black">Add New Loan</button>
+          <button type="submit" className="min-h-11 cursor-pointer rounded-full bg-white px-6 text-black">Add Agreement</button>
         </div>
       </form>
     </dialog>

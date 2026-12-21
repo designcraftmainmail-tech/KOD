@@ -8,9 +8,9 @@ const date = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit", month: "short", year: "numeric", timeZone: "UTC",
 });
 const statusColors = {
-  Completed: "text-green-400",
+  Confirmed: "text-green-400",
   Pending: "text-amber-300",
-  Rejected: "text-red-300",
+  Returned:"text-red-300", Cancelled: "text-red-300",
 };
 
 function Details({ rows }: { rows: [string, string][] }) {
@@ -26,23 +26,27 @@ function Details({ rows }: { rows: [string, string][] }) {
   );
 }
 
-type Props = { payment: Payment; onClose: () => void };
+type Props = { payment: Payment; edit?:()=>void;reverse?:()=>void; onClose: () => void };
 
-export default function PaymentDocument({ payment, onClose }: Props) {
+export default function PaymentDocument({ payment, edit, reverse, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const incoming = payment.amount > 0;
   const documentType = incoming ? "Receipt" : "Voucher";
-  const expense = payment.category === "Operating Expense";
-  const borrower = payment.category === "Loan Payment";
   const value = Math.abs(payment.amount);
   const rows: [string, string][] = [
-    ["Payment ID", payment.paymentId],
-    [expense ? "Expense" : incoming ? "Received From" : "Paid To", payment.name],
-    [expense ? "Expense ID" : borrower ? "Loan ID" : "Sponsor Loan ID", payment.id],
+    ["Payment ID",payment.id],["Receipt number",payment.receiptNo],
+    ["Party / Item",payment.name],["Account",payment.accountName],
     ["Payment Date", date.format(new Date(payment.date))],
     ["Payment Method", payment.method],
     ["Recorded By", payment.recordedBy],
   ];
+  const extra:[string,string][]=[
+    ["Destination",payment.destinationName],["Agreement / Asset",payment.code],
+    ["Installment",payment.sequence?String(payment.sequence):""],["Category",payment.category],
+    ["Reference",payment.reference],["Reverses",payment.original],["Confirmed by",payment.confirmedBy],
+    ["Created (UTC)",payment.createdAt],["Memo",payment.memo],
+  ];
+  rows.push(...extra.filter(([,value])=>value));
   if (payment.receipt) rows.push(["Attachment", payment.receipt.name]);
 
   useEffect(() => {
@@ -57,7 +61,7 @@ export default function PaymentDocument({ payment, onClose }: Props) {
           aria-label="Close payment details" onClick={() => dialog.current?.close()}>×</button>
       </div>
       <div className="document-banner">
-        <h3 className="font-semibold">{borrower ? "Borrower Repayment" : payment.category}</h3>
+        <h3 className="font-semibold">{payment.kind}</h3>
         <p className="my-4 flex items-center gap-3 font-bold tabular-nums">
           <span className="text-xs">LKR</span>
           <span className="text-2xl">{amount.format(value)}</span>
@@ -72,7 +76,7 @@ export default function PaymentDocument({ payment, onClose }: Props) {
         <>
           <h3 className="mt-7 font-semibold">Instalment Allocation</h3>
           <Details rows={[
-            ["Principal", "LKR " + amount.format(value - payment.allocation.interest - payment.allocation.fees)],
+            ["Principal", "LKR " + amount.format((payment.cents-payment.interest-payment.fees)/100)],
             ["Interest", "LKR " + amount.format(payment.allocation.interest)],
             ["Fees", "LKR " + amount.format(payment.allocation.fees)],
           ]} />
@@ -82,6 +86,8 @@ export default function PaymentDocument({ payment, onClose }: Props) {
       <div className="mt-5 flex flex-wrap items-center justify-end gap-4 sm:gap-8">
         <button type="button" onClick={() => dialog.current?.close()}
           className="min-h-11 cursor-pointer rounded-full bg-white px-7 font-medium text-black hover:bg-neutral-200">Close</button>
+        {edit&&<button className="dash-chip" onClick={edit}>Edit payment</button>}
+        {reverse&&<button className="dash-chip" onClick={reverse}>Reverse payment</button>}
         <button type="button" onClick={() => window.print()}
           className="flex min-h-11 cursor-pointer items-center gap-3 font-medium hover:underline">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">

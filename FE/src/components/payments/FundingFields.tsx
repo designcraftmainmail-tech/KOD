@@ -12,11 +12,12 @@ const rates = [
 ] as const;
 
 type Props = {
+  manual?: boolean;
   terms: FundingTerms;
   onChange: (terms: FundingTerms) => void;
 };
 
-export function LoanTermsFields({ terms, onChange }: Props) {
+export function LoanTermsFields({ terms, onChange, manual }: Props) {
   return (
       <div className="funding-terms">
         <div>
@@ -28,9 +29,9 @@ export function LoanTermsFields({ terms, onChange }: Props) {
           </div>
         </div>
         <div>
-          <h3>Interest Rate</h3>
+          <h3>{manual?"Interest entered per installment":"Interest Rate"}</h3>
           <div className="term-line">
-            <InputField label="Interest rate in percent" hideLabel type="number" required min="0" step="any"
+            <InputField disabled={manual} label="Interest rate in percent" hideLabel type="number" required min="0" step="any"
               defaultValue={terms.interest} onChange={event => onChange({ ...terms, interest: Number(event.target.value) })} />
             <span>% /</span>
             <Dropdown label="Interest period" options={units} value={terms.basis} onChange={basis => onChange({ ...terms, basis })} />

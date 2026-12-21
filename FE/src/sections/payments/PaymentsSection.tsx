@@ -1,7 +1,9 @@
+import { useRegister } from "../../context/register";
+import { signed, type Entry } from "../../data/journal";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useToast } from "../../context/useToast";
-import { months, paymentSeries, samplePayments, type Payment } from "../../data/payments";
+import { months, paymentSeries, type Payment } from "../../data/payments";
 import PaymentDocument from "../../components/payments/PaymentDocument";
 import type { Period } from "../../data/dashboard";
 import Dropdown from "../../components/Dropdown";
@@ -16,20 +18,31 @@ import "./payments.css";
 
 export default function PaymentsSection() {
   const [month, setMonth] = useState(months[0].value);
-  const [records, setRecords] = useState(samplePayments);
-  const [id, setId] = useState("");
-  const [editing, setEditing] = useState<Payment | null>(null);
+  const {journal,setJournal,ledger,assets,people,contracts}=useRegister();
+  const records:Payment[]=journal.map(p=>{
+    const contract=contracts.find(a=>a.key===p.agreementId);
+    const asset=assets.find(a=>a.id===p.assetId);
+    return {...p,amount:signed(p)/100,
+      name:people.find(person=>person.partyId===contract?.partyId)?.name??asset?.name??(p.category||p.kind),
+      code:contract?.code??asset?.code??"",accountName:ledger.find(a=>a.id===p.account)?.name??"",
+      destinationName:ledger.find(a=>a.id===p.destination)?.name??"",
+      original:journal.find(r=>r.id===p.reversalOf)?.receiptNo??"",
+      allocation:p.sequence?{interest:p.interest/100,fees:p.fees/100}:undefined};
+  });
+  const [id,setId]=useState("");
+  const [editing,setEditing]=useState<{initial?:Entry;reverse?:Entry}|null>(null);
   const toast = useToast();
   const rows = records.filter(row => row.date.startsWith(month));
-  const pending = rows.filter(row => row.status === "Pending");
+
   const selected = rows.find(row => row.id === id);
   const getSeries = (period: Period) => paymentSeries(records, month, period);
 
 
-  function save(updated: Payment) {
-    setRecords(previous => previous.map(row => row.id === updated.id ? updated : row));
-    setMonth(updated.date.slice(0, 7));
-    toast("success", "Demo payment saved for " + updated.id);
+  function save(updated:Entry){
+    setJournal(prev=>[updated,...prev.filter(p=>p.id!==updated.id)]);
+    setMonth(updated.date.slice(0,7));
+    setEditing(null);
+    toast("success","Saved "+updated.receiptNo);
   }
 
   return (
@@ -40,9 +53,9 @@ export default function PaymentsSection() {
           <span>/</span><strong>Payments</strong>
         </div>
         <div className="flex flex-wrap justify-end gap-3">
-          <Dropdown label="Payment month" value={month} options={months.slice(0, 12)} onChange={setMonth} />
+          <Dropdown label="Payment month" value={month} options={months} onChange={setMonth} />
           <button className="cursor-pointer rounded-full bg-white px-4 py-2 text-black disabled:opacity-50"
-            disabled={!pending.length} onClick={() => setEditing(pending.find(row => row.category === "Loan Payment") ?? pending[0])}>+ Record Payments</button>
+            onClick={()=>setEditing({})}>+ New Payment</button>
         </div>
       </div>
       <div className="payment-grid">
@@ -51,13 +64,16 @@ export default function PaymentsSection() {
           <CashFlowCard kind="expense" getSeries={getSeries} />
           <DueCard month={month} records={records} />
         </div>
-        <PaymentQueue key={"queue" + month} rows={rows} onView={setEditing} />
+        <PaymentQueue key={"queue" + month} rows={rows} onView={p=>setEditing({initial:p})} />
         <PaymentTable key={month} rows={rows} onView={row => setId(row.id)} />
       </div>
       {editing && (
-        <PaymentDrawer initial={editing} pending={pending} onSave={save} onClose={() => setEditing(null)} />
+        <PaymentDrawer {...editing} onSave={save} onClose={() => setEditing(null)} />
       )}
-      {selected && <PaymentDocument payment={selected} onClose={() => setId("")} />}
+      {selected && <PaymentDocument payment={selected}
+        edit={selected.status==="Pending"?()=>{setId("");setEditing({initial:selected})}:undefined}
+        reverse={selected.status==="Confirmed"&&!selected.reversalOf&&!journal.some(p=>p.reversalOf===selected.id)?()=>{setId("");setEditing({reverse:journal.find(p=>p.id===selected.id)})}:undefined}
+        onClose={() => setId("")} />}
     </section>
   );
 }

@@ -2,7 +2,8 @@ import { useContext, useState } from "react";
 import type { Period } from "../../data/dashboard";
 import type { Payment } from "../../data/payments";
 import Amount from "../dashboard/Amount";
-import { CountUp, DashboardProgress } from "../dashboard/DashboardEntrance";
+import { DashboardProgress } from "../../context/dashboard-progress";
+import { CountUp } from "../dashboard/DashboardEntrance";
 import PeriodPicker from "../dashboard/PeriodPicker";
 
 export default function DueCard({ month, records }: { month: string; records: Payment[] }) {
@@ -10,8 +11,8 @@ export default function DueCard({ month, records }: { month: string; records: Pa
   const number = Number(month.slice(5));
   const start = period === "Yearly" ? 1 : period === "Monthly" ? number : number - (number - 1) % 3;
   const first = month.slice(0, 5) + String(start).padStart(2, "0");
-  const rows = records.filter(row => row.date >= first && row.date.slice(0, 7) <= month && row.status !== "Rejected");
-  const total = rows.reduce((sum, row) => sum + Math.abs(row.amount), 0);
+  const rows = records.filter(row => row.date >= first && row.date.slice(0, 7) <= month && row.kind !== "Transfer" && (row.status==="Pending"||row.status==="Confirmed"));
+  const total = rows.reduce((sum, row) => sum + Math.abs(row.amount)*(row.reversalOf?-1:1), 0);
   const due = rows.reduce((sum, row) => sum + (row.status === "Pending" ? Math.abs(row.amount) : 0), 0);
   const percent = total ? Math.round(due / total * 100) : 0;
   return (

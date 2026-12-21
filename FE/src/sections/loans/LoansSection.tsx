@@ -1,7 +1,10 @@
+import PaymentDrawer from "../../components/payments/PaymentDrawer";
+import { balances } from "../../data/borrowers";
+import { useRegister } from "../../context/register";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { useToast } from "../../context/useToast";
-import { sampleLoans, type Loan, type Profile } from "../../data/loans";
+import { type Loan, type Profile } from "../../data/loans";
 import { months } from "../../data/payments";
 import Dropdown from "../../components/Dropdown";
 import LoanSummary from "../../components/loans/LoanSummary";
@@ -30,15 +33,16 @@ export default function LoansSection() {
   const [month, setMonth] = useState(months[0].value);
   const [profile, setProfile] = useState<Profile>("Borrower");
   const [creating, setCreating] = useState(false);
-  const [nextId, setNextId] = useState(9089);
-  const [updates, setUpdates] = useState<Record<string, Loan[]>>({});
+  const [pay,setPay]=useState<number>();
+  const {people,contracts,setJournal} = useRegister();
   const [filter, setFilter] = useState({ id: "", revision: 0 });
   const table = useRef<HTMLDivElement>(null);
   const toast = useToast();
-  const today = new Date(month + "-14T00:00:00");
+  const today = new Date(month + "-19T00:00:00");
   const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-  const loans: Loan[] = updates[month] ?? sampleLoans(today);
-  const sponsors: Loan[] = updates[month + "-sponsors"] ?? sampleLoans(today, "Sponsor");
+  const all = people.flatMap(p=>balances(p,month));
+  const sponsors = all.filter(l=>l.agreement?.kind==="Sponsor" || l.agreement?.kind==="Borrowing");
+  const loans = all.filter(l=>!sponsors.includes(l));
   const queue = [...queueItems(loans, false), ...queueItems(sponsors, true)]
     .sort((a, b) => a.date.localeCompare(b.date));
 
@@ -57,33 +61,29 @@ export default function LoansSection() {
         <div className="flex flex-wrap justify-end gap-3">
           <Dropdown label="Loan month" value={month} options={months.slice(0, 12)}
             onChange={value => { setMonth(value); showTable(profile); }} />
-          <button className="cursor-pointer rounded-full bg-white px-5 py-2 text-black" onClick={() => setCreating(true)}>+ New Loan</button>
+          <button className="cursor-pointer rounded-full bg-white px-5 py-2 text-black" onClick={() => setCreating(true)}>+ New Agreement</button>
         </div>
       </div>
       <div className="loans-layout">
-        <LoanSummary loans={loans} sponsors={sponsors} date={end} />
+        <LoanSummary loans={loans.filter(l=>l.agreement?.kind==="Loan")} sponsors={sponsors.filter(l=>l.agreement?.kind==="Sponsor")} date={end} />
         <div className="loan-register" ref={table}>
           <LoanTableSection key={filter.revision} profile={profile}
             records={profile === "Sponsor" ? sponsors : loans} initialSearch={filter.id}
             onSwitch={() => showTable(profile === "Sponsor" ? "Borrower" : "Sponsor")}
-            onUpdate={updated => setUpdates(previous => ({
-              ...previous, [month + "-sponsors"]: sponsors.map(row => row.id === updated.id ? updated : row),
-            }))} />
+            onRecord={setPay} />
         </div>
         <PaymentQueue showPaymentsLink rows={queue} today={isoDay(today)} onView={item => {
           showTable(item.sponsor ? "Sponsor" : "Borrower", item.id);
           setTimeout(() => table.current?.scrollIntoView({ block: "nearest" }), 0);
         }} />
       </div>
-      {creating && <NewLoanDrawer month={month} sequence={nextId} initialProfile={profile}
-        borrowers={loans} sponsors={sponsors}
+      {pay && <PaymentDrawer agreement={pay} onClose={()=>setPay(undefined)} onSave={row=>{
+        setJournal(prev=>[row,...prev]);setPay(undefined);toast("success","Saved "+row.receiptNo);
+      }}/>}
+      {creating && <NewLoanDrawer month={month} sequence={Math.max(0,...contracts.map(a=>a.key))+1} initialProfile={profile}
         onClose={() => setCreating(false)} onAdd={(loan, target) => {
-          const sponsor = target === "Sponsor";
-          const key = sponsor ? month + "-sponsors" : month;
-          setUpdates(previous => ({ ...previous, [key]: [loan, ...(sponsor ? sponsors : loans)] }));
-          setNextId(current => current + 1);
           showTable(target);
-          toast("success", "Demo loan added for " + loan.name);
+          toast("success", "Demo agreement added for " + loan.name);
         }} />}
     </section>
   );

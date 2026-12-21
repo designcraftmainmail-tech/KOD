@@ -2,7 +2,8 @@ import { useContext, useState } from "react";
 import { money, type Asset } from "../../data/assets";
 import type { Period } from "../../data/dashboard";
 import PeriodPicker from "../dashboard/PeriodPicker";
-import { CountUp, DashboardProgress } from "../dashboard/DashboardEntrance";
+import { DashboardProgress } from "../../context/dashboard-progress";
+import { CountUp } from "../dashboard/DashboardEntrance";
 
 type Props = { rows: Asset[]; month: string };
 
@@ -39,7 +40,7 @@ function ValueCard({ rows, month, deposits = false }: Props & { deposits?: boole
       <div className="flex items-center justify-between">
         <h2>{title}</h2>
         <span className={showChange ? "rounded-full bg-field px-3 py-1 text-[.75em]" : "sr-only"} title={period + " change"}>
-          {previous ? <>▴　<CountUp value={Math.round((total / previous - 1) * 100)} /> %</> : "New"}
+          {previous ? <>▴&#x3000;<CountUp value={Math.round((total / previous - 1) * 100)} /> %</> : "New"}
         </span>
       </div>
       <AssetTotal value={total} />
@@ -67,8 +68,9 @@ export default function AssetSummary({ rows, month }: Props) {
         <span className="text-sky-200"><AssetIcon category="Gold" /></span>
         <h2>Gold</h2>
         <div className="text-[1.35em] font-light">
-          <p>22K　<CountUp value={314000} /><small>.00　LKR</small></p>
-          <p>24K　<CountUp value={340000} /><small>.00　LKR</small></p>
+          {[...new Set(rows.flatMap(a=>a.gold?[a.gold.purity]:[]))].map(purity=>
+            <p key={purity}>{purity} · {money(rows.reduce((sum,a)=>sum+(a.gold?.purity===purity?a.amount:0),0))} LKR</p>)}
+          {!rows.some(a=>a.gold)&&<p>0.00 LKR</p>}
         </div>
       </article>
       <ValueCard deposits rows={rows.filter(row => row.category === "Savings" || row.category === "FD")} month={month} />

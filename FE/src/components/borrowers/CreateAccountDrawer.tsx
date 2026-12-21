@@ -1,6 +1,8 @@
+import { partyFor } from "../../data/register";
+import { partyTypes, matches, type PartyType } from "../../data/borrowers";
 import { useEffect, useRef, useState } from "react";
 import type { Person } from "../../data/borrowers";
-import type { Profile } from "../../data/loans";
+
 import InputField from "../InputField";
 import DrawerHeader from "../DrawerHeader";
 import Dropdown from "../Dropdown";
@@ -27,7 +29,7 @@ function AccountChoice({ label, items, defaultValue = "" }: { label: string; ite
 type Props = {
   existing?: Person;
   people: Person[];
-  initialRole: Profile;
+  initialRole: PartyType;
   close: () => void;
   save: (person: Person) => void;
 };
@@ -38,7 +40,7 @@ export default function CreateAccountDrawer({ people, initialRole, existing, clo
   useEffect(() => { dialog.current?.showModal(); }, []);
   return (
     <dialog ref={dialog} className="payment-drawer account-drawer" aria-labelledby="create-account" onClose={close}>
-      <DrawerHeader id="create-account" title={existing ? "Edit Account" : "Create New Account"} onClose={() => dialog.current?.close()} />
+      <DrawerHeader id="create-account" title={existing ? "Edit Party" : "New Party"} onClose={() => dialog.current?.close()} />
       <AccountForm key={revision} people={people} initialRole={initialRole} existing={existing} save={person => {
         save(person);
         dialog.current?.close();
@@ -60,8 +62,9 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
   const [hasBirthday, setHasBirthday] = useState(Boolean(existing?.birthday));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const id = existing?.id ?? ((role === "Sponsor" ? "SP-" : "BR-") + (1001 + people.length));
-  const phone = "+94 " + number.trim().replace(/^0/, "");
+  const partyId = existing?.partyId ?? Math.max(0,...people.map(p=>p.partyId))+1;
+  const id = existing?.id ?? "P-"+String(partyId).padStart(3,"0");
+  const phone = existing && number === existing.phone.replace(/^\+94\s*/, "") ? existing.phone : "+94 " + number.trim().replace(/^0/, "");
   useEffect(() => () => reader.current?.abort(), []);
 
   function loadPhoto(file: File) {
@@ -90,7 +93,7 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
       const data = new FormData(event.currentTarget);
       const field = (key: string) => String(data.get(key) ?? "").trim();
       const email = field("email");
-      if (people.some(item => item.id !== existing?.id && item.email.toLowerCase() === email.toLowerCase())) {
+      if (email && people.some(item => item.id !== existing?.id && item.email.toLowerCase() === email.toLowerCase())) {
         setError("That email or username is already in use.");
         return;
       }
@@ -107,14 +110,14 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
       const addressParts = { line: field("address"), city: field("City"), country: field("Country") };
       save({
         ...(existing ?? { files: [], loans: [], payments: [], blocked: false }),
-        id, role, name: name.trim(), phone, email, nic: field("nic"), photo, birthday: field("birthday"),
+        id, partyId, notes: field("notes"), role, name: name.trim(), phone, email, nic: field("nic"), photo, birthday: field("birthday"),
         addressParts, address: Object.values(addressParts).filter(Boolean).join(", "),
         bank: hasBank ? bank : undefined,
       });
     }}>
       <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-2">
-        {(["Sponsor", "Borrower"] as const).map(item => (
-          <button key={item} type="button" disabled={!!existing && item !== role} aria-pressed={item === role} onClick={() => setRole(item)}
+        {partyTypes.map(item => (
+          <button key={item} type="button" disabled={existing?.loans.some(l=>l.agreement && !matches(item,partyFor[l.agreement.kind]))} aria-pressed={item === role} onClick={() => setRole(item)}
             className="min-h-11 cursor-pointer rounded-full bg-field font-medium aria-pressed:bg-white aria-pressed:text-black">{item}</button>
         ))}
       </div>
@@ -143,15 +146,15 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
         </div>
       </div>
       <InputField label="Name" required pattern=".*\S.*" maxLength={80} placeholder="Full name" value={name} onChange={event => setName(event.target.value)} />
-      <InputField label="NIC / Passport / Driving License" defaultValue={existing?.nic} required name="nic" pattern=".*\S.*" placeholder="Identification number" />
-      <InputField label="Email / Username" defaultValue={existing?.email} required name="email" pattern=".*\S.*" placeholder="Email or username" />
+      <InputField label="NIC / Passport / Driving License" defaultValue={existing?.nic} required={!existing} name="nic" pattern=".*\S.*" placeholder="Identification number" />
+      <InputField label="Email / Username" defaultValue={existing?.email} required={!existing} name="email" pattern=".*\S.*" placeholder="Email or username" />
       {existing && <div>
         <h3>Date of birth</h3>
         {hasBirthday ? <DatePicker name="birthday" label="Date of birth" min="1900-01-01" max="2026-12-14" defaultValue={existing.birthday || "1995-01-01"} />
           : <button type="button" className="dash-chip" onClick={() => setHasBirthday(true)}>Add date of birth</button>}
       </div>}
       <div className="grid gap-2">
-        <InputField label="Address" defaultValue={existing?.addressParts?.line ?? existing?.address} required name="address" pattern=".*\S.*" placeholder="Address Line 1" />
+        <InputField label="Address" defaultValue={existing?.addressParts?.line ?? existing?.address} required={!existing} name="address" pattern=".*\S.*" placeholder="Address Line 1" />
         <AccountChoice label="City" defaultValue={existing?.addressParts?.city} items={cities} />
         <AccountChoice label="Country" defaultValue={existing ? existing.addressParts?.country : "Sri Lanka"} items={["Sri Lanka", "India", "Maldives", "Australia", "United Kingdom"]} />
       </div>
@@ -169,7 +172,7 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
             value={number} onChange={event => setNumber(event.target.value)} />
         </div>
       </fieldset>
-      <p className="text-xs text-muted">Demo only. Use sample details. Profiles reset when you leave Borrowers.</p>
+      <InputField label="Notes (optional)" name="notes" defaultValue={existing?.notes} />
       {error && <p role="alert" className="text-red-300">{error}</p>}
       <div className="grid grid-cols-2 gap-3">
         <button type="button" className="min-h-12 cursor-pointer rounded-full bg-field" onClick={clear}>{existing ? "Reset" : "Clear"}</button>

@@ -96,6 +96,28 @@ button[aria-label]:focus-visible {
   }
 }
 
+@media screen {
+  tbody > tr:not([aria-hidden]):not(:has(> [colspan])) {
+    border-bottom: 1px solid white;
+  }
+}
+
+.table-filter {
+  width: 100%;
+  --dropdown-bg: rgb(255 255 255 / 10%);
+}
+
+.table-filter .dropdown-root,
+.table-filter .dropdown {
+  width: 100%;
+}
+
+.table-filter .dropdown {
+  min-height: 2.5rem;
+  padding-inline: 1.5rem;
+  text-align: center;
+}
+
 @layer components {
   .dropdown {
     @apply relative min-h-7 cursor-pointer rounded-full py-1 pr-9 pl-4 text-white hover:brightness-125;

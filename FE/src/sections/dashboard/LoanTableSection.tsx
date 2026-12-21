@@ -1,10 +1,12 @@
+import Schedule from "../../components/loans/Schedule";
 import { useId, useRef, useState } from "react";
-import { useToast } from "../../context/useToast";
+
 import Dropdown from "../../components/Dropdown";
+import TableFilter from "../../components/TableFilter";
 import InputField from "../../components/InputField";
 import LoanRow from "../../components/dashboard/LoanRow";
 import InstalmentReminder from "../../components/loans/InstalmentReminder";
-import { applyDemoPayment, money, sampleLoans, type Loan, type Profile } from "../../data/loans";
+import { money, type Loan, type Profile } from "../../data/loans";
 import { exportLoans } from "../../lib/export-loans";
 import "./loan-table.css";
 
@@ -13,20 +15,18 @@ const pageSize = 4;
 
 type Props = {
   profile?: Profile;
-  records?: Loan[];
-  onUpdate?: (loan: Loan) => void;
+  records: Loan[];
+  onRecord?: (agreement: number) => void;
   onSwitch?: () => void;
   initialSearch?: string;
 };
 
-export default function LoanTableSection({ profile = "Borrower", records, onUpdate, onSwitch, initialSearch = "" }: Props) {
+export default function LoanTableSection({ profile = "Borrower", records, onRecord, onSwitch, initialSearch = "" }: Props) {
   const sponsor = profile === "Sponsor";
   const headingId = useId();
   const toolsId = useId();
   const [toolsOpen, setToolsOpen] = useState(Boolean(initialSearch));
-  const showToast = useToast();
-  const [localLoans, setLoans] = useState(() => records ? [] : sampleLoans(new Date(), profile));
-  const loans = records ?? localLoans;
+  const loans = records;
   const durations = [
     { value: "All", label: "Duration : All" },
     ...[...new Set(loans.map(loan => loan.months))].sort((a, b) => a - b)
@@ -42,10 +42,14 @@ export default function LoanTableSection({ profile = "Borrower", records, onUpda
   const query = search.trim().toLowerCase();
   const matches = loans.filter(loan =>
     (duration === "All" || loan.months === Number(duration)) &&
-    [loan.name, loan.id].some(text => text.toLowerCase().includes(query))
+    [loan.name, loan.id, loan.type, loan.agreement?.kind??""].some(text => text.toLowerCase().includes(query))
   );
   const byStatus = (value: string) => matches.filter(loan => value === "All" || loan.status === value);
   const filtered = byStatus(status);
+  const statusOptions = statuses.map(value => {
+    const label = onSwitch && value === "All" ? (sponsor ? "Payouts" : "Loans") : value;
+    return { value, label: `${label} (${byStatus(value).length})` };
+  });
   const pages = Math.ceil(filtered.length / pageSize);
   const emptyRows = Math.max(0, page * pageSize - filtered.length);
 
@@ -76,15 +80,11 @@ export default function LoanTableSection({ profile = "Borrower", records, onUpda
         </button>
       </div>
       <div className="loan-toolbar">
-        <div className="mr-auto flex flex-wrap gap-2">
-          {statuses.map(item => (
-            <button key={item} type="button" aria-pressed={status === item}
-              onClick={() => { setStatus(item); setPage(1); }}>
-              {onSwitch && item === "All" ? (sponsor ? "Payouts" : "Loans") : item} ({byStatus(item).length})
-            </button>
-          ))}
+        <div className="loan-status mr-auto flex flex-wrap gap-2">
+          <TableFilter label="Loan status" options={statusOptions} value={status} buttonClassName=""
+            onChange={value => { setStatus(value); setPage(1); }} />
           {onSwitch && <button type="button" className="profile-toggle" onClick={onSwitch}>
-            {sponsor ? "Borrower Loans" : "Sponsor Payout"}
+            {sponsor ? "Receivables" : "Funding & Debt"}
           </button>}
         </div>
         <div id={toolsId} className={toolsOpen ? "grid w-full grid-cols-2 gap-3 min-[75rem]:contents" : "hidden min-[75rem]:contents"}>
@@ -114,8 +114,8 @@ export default function LoanTableSection({ profile = "Borrower", records, onUpda
           <caption className="sr-only">Loans matching the selected filters</caption>
           <thead>
             <tr>
-              <th scope="col">Loan ID &amp; Issue Date</th>
-              <th scope="col">{profile} Profile</th>
+              <th scope="col">Agreement ID &amp; Issue Date</th>
+              <th scope="col">Party Profile</th>
               <th scope="col">Principal {sponsor ? "Received" : "Issued"}</th>
               <th scope="col" className="text-center">Interest Rate &amp; Method</th>
               <th scope="col">Next Payment Due &amp; Date</th>
@@ -153,7 +153,8 @@ export default function LoanTableSection({ profile = "Borrower", records, onUpda
           <button disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
         </nav>
       ) : <div aria-hidden="true" className="h-9" />}
-      <dialog ref={dialog} aria-labelledby={headingId} onClose={() => setSelected(null)} className="m-auto w-96 max-w-[90vw] rounded-2xl bg-field p-6 text-white backdrop:bg-black/70">
+      <dialog ref={dialog} aria-labelledby={headingId} onClose={() => setSelected(null)} style={{width:selected?.agreement?"62rem":undefined}} className="m-auto w-96 max-w-[90vw] rounded-2xl bg-field p-6 text-white backdrop:bg-black/70">
+        {selected?.agreement && <Schedule agreement={selected.agreement}/>}
         {selected && !sponsor ? (
           <InstalmentReminder loan={selected} headingId={headingId} close={() => dialog.current?.close()} />
         ) : <>
@@ -175,26 +176,10 @@ export default function LoanTableSection({ profile = "Borrower", records, onUpda
             <p className="whitespace-pre-wrap wrap-anywhere">{selected.settlement.notes}</p>
           </div>
         )}
-        {selected && sponsor && (
-          <form className="mt-4 grid gap-3" onSubmit={event => {
-            event.preventDefault();
-            const amount = Number(new FormData(event.currentTarget).get("amount"));
-            if (!Number.isFinite(amount) || amount < .01 || amount > selected.payment) return;
-            const updated = applyDemoPayment(selected, amount);
-            if (onUpdate) onUpdate(updated);
-            else setLoans(current => current.map(loan => loan.id === updated.id ? updated : loan));
-            if (status !== "All" && status !== updated.status && filtered.length % pageSize === 1) {
-              setPage(Math.max(1, page - 1));
-            }
-            dialog.current?.close();
-            showToast("success", "Demo payment recorded for " + updated.id);
-          }}>
-            <InputField label="Payment amount (LKR)" name="amount" type="number"
-              min="0.01" step="0.01" max={selected.payment} defaultValue={selected.payment} required />
-            <p className="text-xs text-muted">Demo only. Changes reset when you leave this page.</p>
-            <button type="submit">Record Payment</button>
-          </form>
-        )}
+        {selected?.agreement && onRecord && selected.payment>0 && <button className="dash-chip" onClick={()=>{
+          if(selected.agreement)onRecord(selected.agreement.key);
+          dialog.current?.close();
+        }}>Record Payment</button>}
         <button className="mt-5" onClick={() => dialog.current?.close()}>Close</button>
         </>}
       </dialog>

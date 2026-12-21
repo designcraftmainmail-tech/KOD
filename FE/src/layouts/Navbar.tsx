@@ -14,19 +14,19 @@ export default function Navbar({ activeIndex }: { activeIndex: number }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 bg-nav-item pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-sm lg:static lg:col-start-2 lg:row-start-1 lg:rounded-full lg:py-0"
       >
-        <div className="relative mx-auto grid max-w-3xl grid-cols-6 lg:max-w-none">
-        <span
+        <div className="relative mx-auto grid max-w-3xl grid-cols-7 lg:max-w-none">
+        {activeIndex >= 0 && <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 grid w-1/6 place-items-center motion-safe:transition-transform motion-safe:duration-200"
+          className="pointer-events-none absolute inset-y-0 left-0 grid w-1/7 place-items-center motion-safe:transition-transform motion-safe:duration-200"
           style={{ transform: `translateX(${activeIndex * 100}%)` }}
         >
           <span className="size-11 rounded-full bg-white lg:w-full" />
-        </span>
+        </span>}
         {navigation.map(({ label, icon, to }) => (
           <NavLink
             key={to}
             to={to}
-            className="relative flex min-h-11 items-center justify-center gap-2 rounded-full px-1 aria-[current=page]:text-black motion-safe:transition-colors max-lg:[&>svg]:size-5 max-lg:focus-visible:[&>svg]:scale-125 lg:hover:bg-white/10 xl:px-4"
+            className="relative flex min-h-11 items-center justify-center gap-2 rounded-full px-1 aria-[current=page]:text-black motion-safe:transition-colors max-lg:[&>svg]:size-5 max-lg:focus-visible:[&>svg]:scale-125 lg:hover:bg-white/10 xl:px-2 max-xl:text-xs"
           >
             <NavIcon name={icon} />
             <span className="max-lg:sr-only">{label}</span>

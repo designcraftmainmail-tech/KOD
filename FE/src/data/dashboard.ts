@@ -1,112 +1,125 @@
-// Sample dashboard figures in LKR, independent of the live account.
+import { balances, type Asset } from "./assets.ts";
+import { movement, remaining, signed, type Entry } from "./journal.ts";
+import { asOf, type Account, type Agreement, type Kind } from "./register.ts";
+import type { Person } from "./borrowers";
+
 export const periods = ["Monthly", "Quarterly", "Yearly"] as const;
-export type Period = (typeof periods)[number];
-export const funding = { sponsors: 12, total: 50_000_000_000 };
-export const loanCount = 300;
-
-export const metrics = {
-  Monthly: { profit: -50_000_000_000, active: 180 },
-  Quarterly: { profit: -25_000_000_000, active: 216 },
-  Yearly: { profit: -20_000_000_000, active: 265 },
+export type Period = typeof periods[number];
+export type Books = {
+  ledger: Account[];
+  contracts: Agreement[];
+  journal: Entry[];
+  assets: Asset[];
+  people: Pick<Person, "partyId" | "name">[];
 };
 
-export const bars = {
-  Monthly: [
-    { label: "Jan", paid: 15_000_000_000, expense: 11_500_000_000 },
-    { label: "Feb", paid: 4_500_000_000, expense: 3_000_000_000 },
-    { label: "Mar", paid: 10_000_000_000, expense: 12_000_000_000 },
-    { label: "Apr", paid: 7_500_000_000, expense: 15_500_000_000 },
-    { label: "May", paid: 13_000_000_000, expense: 8_000_000_000 },
-  ],
-  Quarterly: [
-    { label: "Q1", paid: 28_000_000_000, expense: 24_000_000_000 },
-    { label: "Q2", paid: 39_000_000_000, expense: 39_000_000_000 },
-    { label: "Q3", paid: 19_000_000_000, expense: 49_000_000_000 },
-    { label: "Q4", paid: 34_000_000_000, expense: 33_000_000_000 },
-  ],
-  Yearly: [
-    { label: "2023", paid: 87_000_000_000, expense: 169_000_000_000 },
-    { label: "2024", paid: 205_000_000_000, expense: 132_000_000_000 },
-    { label: "2025", paid: 168_000_000_000, expense: 179_000_000_000 },
-  ],
-};
-
-export const portfolio = [
-  ["Stocks", 100000], ["Bonds", 100000], ["Gold", 100000],
-  ["Savings", 100000, [["FD", 25000], ["Savings AC", 25000]]],
-] as const;
-
-export const transactions = [
-  { id: 20, title: "Food Bill", amount: -1580.25, detail: "8 Nov · 08:10 PM" },
-  { id: 19, title: "Payment Received | Raj Kumar", amount: 25000, detail: "LN001 · 8 Nov · 07:25 PM" },
-  { id: 18, title: "Office Supplies", amount: -3250, detail: "8 Nov · 04:15 PM" },
-  { id: 17, title: "Loan Repayment | Amaya Silva", amount: 42500, detail: "LN-9087 · 8 Nov · 02:20 PM" },
-  { id: 16, title: "Bank Charges", amount: -350, detail: "8 Nov · 10:30 AM" },
-  { id: 15, title: "Interest Received", amount: 7850, detail: "7 Nov · 05:40 PM" },
-  { id: 14, title: "Sponsor Payment", amount: -55000, detail: "LIB-1208 · 7 Nov · 03:10 PM" },
-  { id: 13, title: "Loan Repayment | Dinesh Gamage", amount: 32000, detail: "LN-9088 · 7 Nov · 11:15 AM" },
-  { id: 12, title: "Electricity Bill", amount: -8900, detail: "6 Nov · 06:05 PM" },
-  { id: 11, title: "Dividend Received", amount: 12800, detail: "6 Nov · 01:30 PM" },
-  { id: 10, title: "Internet Bill", amount: -4500, detail: "6 Nov · 09:25 AM" },
-  { id: 9, title: "Loan Repayment | Kavindu Perera", amount: 18750, detail: "LN-9086 · 5 Nov · 05:45 PM" },
-  { id: 8, title: "Transport", amount: -2100, detail: "5 Nov · 02:15 PM" },
-  { id: 7, title: "Deposit Interest", amount: 6350, detail: "5 Nov · 09:10 AM" },
-  { id: 6, title: "Office Rent", amount: -65000, detail: "4 Nov · 04:20 PM" },
-  { id: 5, title: "Loan Repayment | Anjali Dias", amount: 30000, detail: "LN-9083 · 4 Nov · 10:40 AM" },
-  { id: 4, title: "Equipment Repairs", amount: -7200, detail: "3 Nov · 03:15 PM" },
-  { id: 3, title: "Sponsor Funding", amount: 95000, detail: "3 Nov · 10:55 AM" },
-  { id: 2, title: "Insurance Premium", amount: -13500, detail: "2 Nov · 11:40 AM" },
-  { id: 1, title: "Loan Repayment | Priya Raman", amount: 22500, detail: "LN-9077 · 1 Nov · 09:30 AM" },
-];
-
-// Sample cash flows in LKR. The final day rolls up into November's totals.
-const day = [
-  { label: "00:00", income: 8500, expenses: 3200 },
-  { label: "03:00", income: 4400, expenses: 1800 },
-  { label: "06:00", income: 28700, expenses: 12500 },
-  { label: "09:00", income: 86400, expenses: 36800 },
-  { label: "12:00", income: 62500, expenses: 72300 },
-  { label: "15:00", income: 128000, expenses: 45300 },
-  { label: "18:00", income: 97500, expenses: 59600 },
-  { label: "21:00", income: 36400, expenses: 21200 },
-];
-
-type ActivityPoint = (typeof day)[number];
-function aggregate(label: string, points: ActivityPoint[]) {
-  return {
-    label,
-    income: points.reduce((sum, point) => sum + point.income, 0),
-    expenses: points.reduce((sum, point) => sum + point.expenses, 0),
-  };
+export function periodStart(end: string, period: Period) {
+  const m = Number(end.slice(5, 7));
+  const first = period === "Monthly" ? m : period === "Quarterly" ? m - (m - 1) % 3 : 1;
+  return end.slice(0, 5) + String(first).padStart(2, "0") + "-01";
 }
 
-const month = [
-  { label: "1–5", income: 1840000, expenses: 1250000 },
-  { label: "6–10", income: 2330000, expenses: 980000 },
-  { label: "11–15", income: 1560000, expenses: 1740000 },
-  { label: "16–20", income: 2720000, expenses: 1420000 },
-  { label: "21–25", income: 1990000, expenses: 830000 },
-  aggregate("26–30", [...day, { label: "26–29", income: 2050000, expenses: 1050000 }]),
-];
+// Cash and agreement balances use cents. A transfer has two account legs but no external flow.
+export function cashFlow({ ledger, journal }: Books, from: string, end: string) {
+  const prior = journal.filter(p => p.date < from);
+  const entries = journal.filter(p => p.status === "Confirmed" && p.date >= from && p.date <= end);
+  const accounts = ledger.filter(a => a.openingOn <= end).map(a => {
+    const opening = a.opening + movement(prior, a.id);
+    let receipts = 0, payouts = 0, transfers = 0;
+    for (const p of entries) {
+      if (p.kind === "Transfer") {
+        if (p.account === a.id) transfers += signed(p);
+        if (p.destination === a.id) transfers -= signed(p);
+      } else if (p.account === a.id) {
+        const value = signed(p);
+        if (value > 0) receipts += value;
+        else payouts -= value;
+      }
+    }
+    const net = receipts - payouts;
+    return { name: a.name, opening, receipts, payouts, transfers, net, closing: opening + net + transfers };
+  });
+  const total = accounts.reduce((sum, row) => ({
+    opening: sum.opening + row.opening, receipts: sum.receipts + row.receipts,
+    payouts: sum.payouts + row.payouts, transfers: sum.transfers + row.transfers,
+    net: sum.net + row.net, closing: sum.closing + row.closing,
+  }), { opening: 0, receipts: 0, payouts: 0, transfers: 0, net: 0, closing: 0 });
+  return { accounts, total };
+}
 
-const year = [
-  { label: "Dec", income: 8900000, expenses: 5100000 },
-  { label: "Jan", income: 11500000, expenses: 6800000 },
-  { label: "Feb", income: 9200000, expenses: 7400000 },
-  { label: "Mar", income: 12800000, expenses: 4900000 },
-  { label: "Apr", income: 8600000, expenses: 9400000 },
-  { label: "May", income: 10300000, expenses: 5900000 },
-  { label: "Jun", income: 9600000, expenses: 6100000 },
-  { label: "Jul", income: 13800000, expenses: 8500000 },
-  { label: "Aug", income: 11700000, expenses: 5600000 },
-  { label: "Sep", income: 14500000, expenses: 7200000 },
-  { label: "Oct", income: 10400000, expenses: 9600000 },
-  aggregate("Nov", month),
-];
+export function snapshot(books: Books, end = asOf) {
+  const posted = books.journal.filter(p => p.status === "Confirmed" && p.date <= end);
+  const outstanding: Record<Kind, number> = { Loan: 0, Lease: 0, Sponsor: 0, Borrowing: 0, Investment: 0 };
+  const sponsors = new Map<number, { name: string; received: number; repayments: number; balance: number }>();
+  const aging = ["Current / future", "1–30 days", "31–60 days", "61–90 days", "Over 90 days"]
+    .map(label => ({ label, count: 0, principal: 0, charges: 0, due: 0 }));
+  const agreements = books.contracts.filter(a => (a.openingOn || a.start) <= end).map(a => {
+    const payments = posted.filter(p => p.agreementId === a.key);
+    let received = a.opening, repayments = 0;
+    for (const p of payments) {
+      const sign = p.reversalOf ? -1 : 1;
+      if (p.kind === "Disburse" || p.kind === "Fund") received += sign * p.cents;
+      if (p.kind === "Repay" || p.kind === "Payout") repayments += sign * (p.cents - p.interest - p.fees);
+    }
+    const balance = received - repayments;
+    outstanding[a.kind] += balance;
+    if (a.kind === "Sponsor") {
+      const row = sponsors.get(a.partyId) ?? {
+        name: books.people.find(p => p.partyId === a.partyId)?.name ?? a.code,
+        received: 0, repayments: 0, balance: 0,
+      };
+      row.received += received;
+      row.repayments += repayments;
+      row.balance += balance;
+      sponsors.set(a.partyId, row);
+    }
+    let open = false;
+    if (a.kind === "Loan") for (const d of a.dues) {
+      const { principal, interest, fee } = remaining(payments, d);
+      const due = principal + interest + fee;
+      if (due <= 0) continue;
+      open = true;
+      const days = (Date.parse(end) - Date.parse(d.date)) / 86400000;
+      const row = aging[[0, 30, 60, 90].filter(limit => days > limit).length];
+      row.count++;
+      row.principal += principal;
+      row.charges += interest + fee;
+      row.due += due;
+    }
+    return { agreement: a, balance, received, repayments, active: open || balance > 0 };
+  });
+  const allocation = balances(books.assets.filter(a => a.date <= end));
+  const portfolio = Object.values(allocation).reduce((sum, value) => sum + value, 0);
+  const overdue = aging.slice(1).reduce((sum, row) => sum + row.due, 0);
+  const loans = agreements.filter(x => x.agreement.kind === "Loan");
+  return { agreements, loans, aging, overdue, outstanding, sponsors: [...sponsors.values()], allocation, portfolio, posted };
+}
 
-export const ranges = {
-  "1D": { title: "30 Nov 2026", points: day },
-  "1M": { title: "November 2026", points: month },
-  "6M": { title: "Jun – Nov 2026", points: year.slice(-6) },
-  "1Y": { title: "Dec 2025 – Nov 2026", points: year },
-};
+export function activity(posted: Entry[], end: string) {
+  const year = Number(end.slice(0, 4)), month = Number(end.slice(5, 7)), day = Number(end.slice(8));
+  const point = (label: string, from: string, through: string) => {
+    let income = 0, expenses = 0;
+    for (const p of posted) {
+      if (p.kind === "Transfer" || p.date < from || p.date > through) continue;
+      const value = signed(p);
+      if (value > 0) income += value;
+      else expenses -= value;
+    }
+    return { label, income: income / 100, expenses: expenses / 100 };
+  };
+  const monthly = Array.from({ length: 12 }, (_, i) => {
+    const date = new Date(Date.UTC(year, month - 12 + i, 1));
+    const prefix = date.toISOString().slice(0, 7);
+    return point(date.toLocaleString("en", { month: "short", timeZone: "UTC" }), prefix + "-01", prefix + "-31");
+  });
+  const daily = Array.from({ length: day }, (_, i) => {
+    const date = end.slice(0, 8) + String(i + 1).padStart(2, "0");
+    return point(String(i + 1), date, date);
+  });
+  return {
+    "1D": { title: end, points: daily.slice(-1) },
+    "1M": { title: end.slice(0, 7), points: daily },
+    "6M": { title: "6 months through " + end, points: monthly.slice(-6) },
+    "1Y": { title: "12 months through " + end, points: monthly },
+  };
+}

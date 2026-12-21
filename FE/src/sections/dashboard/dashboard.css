@@ -175,6 +175,11 @@
   min-height: 15em;
   font-size: min(1em, 3vw);
 }
+.profit[data-loss="false"] {
+  --menu-surface: #163e60;
+  --dropdown-bg: rgb(207 236 255 / 60%);
+  background: linear-gradient(42deg, #191d20, #00417a 27%, #b9dfff);
+}
 .small-stat { min-height: 12em; padding: 2em; gap: 1em; }
 .portfolio { padding: 1.6em 2.6em 2em; gap: 2em; }
 .activity { padding: 2.8em 2em; min-height: 37em; }
@@ -235,4 +240,12 @@
   .activity > div { flex-wrap: wrap; gap: 1em; }
   .activity figure { font-size: .85em; }
   .portfolio dl { width: 95%; }
+}
+
+@media print {
+  body:has(.financial-report) header { display: none; }
+  body:has(.financial-report), body:has(.financial-report) .dashboard-page,
+  .financial-report .dash-panel { background: white; color: black; }
+  .financial-report .text-muted { color: #444; }
+  .financial-report tr { break-inside: avoid; }
 }

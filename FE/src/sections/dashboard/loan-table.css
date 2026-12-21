@@ -106,7 +106,7 @@
   .loan-scroll :is(th, td) { padding: 0; }
   .loan-scroll thead th { align-self: center; padding-bottom: .5rem; }
   .loan-scroll tbody tr {
-    padding-top: 1rem;
+    padding-block: 1rem;
     grid-template-rows: 1fr auto;
   }
   .loan-scroll td:nth-child(6) {
@@ -146,13 +146,9 @@
   .loan-scroll strong { font-size: 1em; }
   .loan-scroll thead th { font-size: .9em; }
   .borrower-avatar { width: 2.5em; }
-  .loan-toolbar > div:first-child {
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: .5rem;
-  }
-  .loan-section .loan-toolbar > div:first-child button { flex-shrink: 0; padding-inline: .55rem; }
+  .loan-status { width: 100%; }
+  .loan-status > .table-filter { flex: 1 1 9rem; min-width: 9rem; }
+  .loan-toolbar .loan-status .dropdown { padding-right: 1.5rem; }
   .loan-toolbar .dropdown { min-width: 0; padding-inline: .6rem 1.4rem; }
   .loan-toolbar .dropdown svg { right: .5rem; }
   .loan-toolbar input { padding-inline: 2rem .5rem; }

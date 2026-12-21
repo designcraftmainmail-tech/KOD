@@ -13,7 +13,7 @@ export default function PaymentQueue<T extends QueueEntry>({ rows, onView, today
 }) {
   const [tab, setTab] = useState("All");
   const queue = rows.filter(row => row.status === "Pending" &&
-    (tab === "All" || (tab === "Collections" ? row.amount > 0 : row.category === "Sponsor Payout")));
+    (tab === "All" || (tab === "Collections" ? row.amount > 0 : row.amount < 0)));
   return (
     <aside className="dash-panel payment-queue">
       <div className="flex items-center justify-between">

@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { ranges } from "../../data/dashboard";
+import type { activity } from "../../data/dashboard";
 
 const series = [
   { key: "income", label: "Income", color: "text-emerald-400" },
@@ -9,7 +9,7 @@ const series = [
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const ticks = [100, 75, 50, 25, 0];
 
-export default function ActivityCard() {
+export default function ActivityCard({ranges}:{ranges:ReturnType<typeof activity>}) {
   const [range, setRange] = useState<keyof typeof ranges>("1D");
   const [active, setActive] = useState<number | null>(null);
   const { title, points } = ranges[range];
@@ -108,7 +108,7 @@ export default function ActivityCard() {
           <div className="col-start-2 flex text-center text-muted" aria-hidden="true">
             {points.map((point, i) => (
               <span key={point.label} className="flex-1">
-                {points.length <= 6 || i % 2 === 0 ? point.label : ""}
+                {points.length <= 6 || i % Math.ceil(points.length / 6) === 0 ? point.label : ""}
               </span>
             ))}
           </div>

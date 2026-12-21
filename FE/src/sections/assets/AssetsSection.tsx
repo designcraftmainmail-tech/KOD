@@ -5,7 +5,8 @@ import PortfolioCard from "../../components/dashboard/PortfolioCard";
 import AssetDrawer from "../../components/assets/AssetDrawer";
 import AssetTable from "../../components/assets/AssetTable";
 import AssetSummary from "../../components/assets/AssetSummary";
-import { balances, sampleAssets, type Asset } from "../../data/assets";
+import { useRegister } from "../../context/register";
+import { balances, type Asset } from "../../data/assets";
 import { months } from "../../data/payments";
 import { useToast } from "../../context/useToast";
 import "../dashboard/dashboard.css";
@@ -14,7 +15,7 @@ import "./assets.css";
 
 export default function AssetsSection() {
   const [month, setMonth] = useState(months[0].value);
-  const [assets, setAssets] = useState(sampleAssets);
+  const {assets,setAssets}=useRegister();
   const [drawer, setDrawer] = useState<Asset | "new" | null>(null);
   const toast = useToast();
   const rows = assets.filter(row => row.date.slice(0, 7) <= month);

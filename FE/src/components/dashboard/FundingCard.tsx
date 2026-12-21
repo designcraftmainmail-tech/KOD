@@ -1,9 +1,9 @@
 import NavIcon from "../NavIcon";
-import { funding } from "../../data/dashboard";
+
 import { CountUp } from "./DashboardEntrance";
 import Amount from "./Amount";
 
-export default function FundingCard({ data = funding }: { data?: typeof funding }) {
+export default function FundingCard({ data }: { data: { sponsors:number; total:number } }) {
   return (
     <article className="dash-panel small-stat">
       <div className="flex items-center justify-between">

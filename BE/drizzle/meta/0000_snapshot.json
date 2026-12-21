@@ -1,0 +1,112 @@
+{
+  "id": "f9a827cf-c716-48f7-acfb-14f989b3462f",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "kod.profiles": {
+      "name": "profiles",
+      "schema": "kod",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "profile_role",
+          "typeSchema": "kod",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "profiles_id_users_id_fk": {
+          "name": "profiles_id_users_id_fk",
+          "tableFrom": "profiles",
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsFrom": [
+            "id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "runtime_own_active_profile": {
+          "name": "runtime_own_active_profile",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "kod_runtime"
+          ],
+          "using": "is_active AND id = nullif(current_setting('kod.user_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "profiles_name_required": {
+          "name": "profiles_name_required",
+          "value": "\"kod\".\"profiles\".\"full_name\" ~ '[^[:space:]]'"
+        }
+      },
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "kod.profile_role": {
+      "name": "profile_role",
+      "schema": "kod",
+      "values": [
+        "SUPER_ADMIN"
+      ]
+    }
+  },
+  "schemas": {
+    "kod": "kod"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

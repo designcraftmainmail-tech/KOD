@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { categories, money, type Asset, type Category } from "../../data/assets";
+import { categories, marketValue, money, type Asset, type Category } from "../../data/assets";
 import DatePicker from "../DatePicker";
 import Dropdown from "../Dropdown";
 import InputField from "../InputField";
@@ -46,8 +46,8 @@ export default function AssetForm(props: Props) {
 }
 
 function AccountNumber({ label, ending }: { label: string; ending?: string }) {
-  return <InputField label={label} name="account" inputMode="numeric" pattern="[0-9]{5,24}"
-    required={!ending} placeholder={ending ? "•••• " + ending : "100235689"} />;
+  return <InputField label={label} name="account" inputMode="numeric" pattern="[0-9]{4,24}"
+     placeholder={ending ? "•••• " + ending : "100235689"} />;
 }
 
 function FixedDepositFields({ month, end, asset }: { month: string; end: string; asset?: Asset }) {
@@ -68,7 +68,7 @@ function FixedDepositFields({ month, end, asset }: { month: string; end: string;
       <div className="grid content-start gap-2">
         <span>Interest Rate</span>
         <div className="term-line">
-          <InputField label="Interest rate in percent" name="interest" defaultValue={deposit?.interest} hideLabel type="number" required min="0" step="any" placeholder="7.5" />
+          <InputField label="Interest rate in percent" name="interest" defaultValue={deposit?.interest} hideLabel type="number" required min="0" step="0.01" placeholder="7.5" />
           <span>% /</span>
           <Dropdown<string> label="Interest period" value={basis} onChange={setBasis}
             options={["Year", "Month"].map(value => ({ value, label: value }))} />
@@ -102,8 +102,12 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
   const [weight, setWeight] = useState(asset?.gold?.weight ?? "");
   const [cost, setCost] = useState(asset?.gold?.cost ?? "");
   const [error, setError] = useState("");
-  const goldValue = Math.round(Number(weight) * Number(cost) * 100) / 100;
-  const dateLabel = category === "Stocks" ? "Deposit Start Date" : "Statement Date";
+  const market=category==="Stocks"||category==="Bonds"||category==="Gold";
+  const [price,setPrice]=useState(String(asset?.unitPrice??""));
+  const [units,setUnits]=useState(String(Math.abs(asset?.quantity??0)||""));
+  const quantity=Number(category==="Gold"?weight:units);
+  const value=Number.isFinite(quantity)&&Number.isFinite(Number(price))?marketValue(quantity,Number(price)):0;
+  const dateLabel="Valuation / Statement Date";
   const end = new Date(month + "-01T00:00:00Z");
   end.setUTCMonth(end.getUTCMonth() + 1, 0);
 
@@ -113,7 +117,7 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
     const data = new FormData(event.currentTarget);
     const read = (key: string) => String(data.get(key) ?? "").trim();
     const date = read("date");
-    let amount = Number(read("amount"));
+    let amount = market?value:Number(read("amount"));
     let position = read("position");
     let detail = read("detail");
     let shares: number | undefined;
@@ -128,7 +132,7 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
         return;
       }
       deposit = { start, maturity, bank: read("bank"), accountEnding: read("account").slice(-4) || asset?.deposit?.accountEnding || "",
-        interest: read("interest"), basis: read("basis"),
+        interest: Number(read("interest")), basis: read("basis"),
         payment: read("payment"), rateType: read("rateType") };
       const days = (Date.parse(maturity) - Date.parse(start)) / 86400000;
       position = days + (days === 1 ? " Day" : " Days");
@@ -140,22 +144,28 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
       position = (sell ? "Sell " : "Buy ") + Math.abs(shares) + " Shares";
       if (sell) amount = -amount;
     } else if (category === "Gold") {
-      amount = goldValue;
-      if (amount < .01) {
-        setError("Gold value must be at least LKR 0.01.");
-        return;
-      }
+      amount = value;
       gold = { weight, cost, purity: read("purity") };
       position = weight + " grams";
-      detail = read("purity") + " · LKR " + money(Number(cost)) + "/g";
+      detail = read("purity") + (cost ? " · Cost LKR " + money(Number(cost)) + "/g":"");
     } else if (category === "Savings") {
       savings = { bank: read("bank"), accountEnding: read("account").slice(-4) || asset?.savings?.accountEnding || "",
-        rate: read("rate").replace(/%$/, "") + "%" };
+        rate: Number(read("rate").replace(/%$/, "")) };
       position = read("position") || savings.bank;
       detail = "Account ••" + savings.accountEnding + " · " + savings.rate;
     }
-    const next = { id: asset?.id ?? crypto.randomUUID(), category, name: read("name"), date, amount,
-      position, detail, shares, deposit, gold, savings };
+    const start=deposit?.start||read("start");
+    const maturity=deposit?.maturity||read("maturity");
+    if(start&&maturity&&start>=maturity){setError("Maturity must follow the start date.");return}
+    if(!Number.isSafeInteger(Math.round(amount*100))){setError("Check the valuation amount.");return}
+    const unitCost=category==="Gold"?cost:read("cost");
+    const rate=deposit?.interest??savings?.rate??read("rate");
+    const next:Asset = { id: asset?.id ?? crypto.randomUUID(),
+      code:asset?.code??"AS-"+String(rows.length+1).padStart(3,"0"),category,name:read("name"),date,amount,
+      position,detail,shares,deposit,gold,savings,start,maturity,rate:rate!==""?Number(rate):undefined,
+      ticker:read("ticker").toUpperCase()||undefined, quantity:market?shares??quantity:undefined,
+      unitPrice:market?Number(price):undefined,unitCost:unitCost?Number(unitCost):undefined,
+      balance:market?undefined:amount };
     if (category === "Stocks") {
       const trades = [...rows.filter(row => row.id !== next.id), next]
         .filter(row => row.category === "Stocks" && (row.detail === detail || row.detail === asset?.detail))
@@ -182,27 +192,35 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
       <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2">
         {category === "Stocks" ? <>
           <Choice label="Ticker Symbol" name="ticker" initial={asset?.detail} items={tickers} allowOther />
-          <InputField label="Number of Shares" name="shares" defaultValue={asset?.shares && Math.abs(asset.shares)} type="number" min="1" max="999999999" required placeholder="6500" />
+          <InputField label="Number of Shares" name="shares" value={units} onChange={e=>setUnits(e.target.value)} type="number" step="0.001" min="0.001" max="999999999" required placeholder="6500" />
           <Choice label="Buy / Sell" name="side" initial={asset && asset.amount < 0 ? "Sell" : "Buy"} items={["Buy", "Sell"]} />
         </> : category === "Gold" ? <>
           <Choice label="Gold Purity" name="purity" initial={asset?.gold?.purity} items={["24K", "22K", "21K", "18K", "14K", "9K"]} />
           <InputField label="Weight (grams)" type="number" step="0.001" min="0.001" max="999999" required
             placeholder="8.15" value={weight} onChange={e => setWeight(e.target.value)} />
-          <InputField label="Cost per gram (LKR)" type="number" step="0.01" min="0.01" max="99999999" required
+          <InputField label="Cost per gram (LKR)" type="number" step="0.01" min="0" max="99999999"
             placeholder="100,000.00" value={cost} onChange={e => setCost(e.target.value)} />
         </> : category === "Savings" ? <>
           <Choice label="Bank or Institution" initial={asset?.savings?.bank} name="bank" items={banks} allowOther />
           <AccountNumber label="Account Number" ending={asset?.savings?.accountEnding} />
-          <Choice label="Annual Interest (%)" name="rate" initial={asset?.savings?.rate} items={["2.5%", "3%", "3.5%", "4%", "5%", "6%"]} allowOther />
+          <Choice label="Annual Interest (%)" name="rate" initial={asset?.savings?.rate===undefined?undefined:asset.savings.rate+"%"} items={["2.5%", "3%", "3.5%", "4%", "5%", "6%"]} allowOther />
         </> : <>
+          <InputField label="Ticker (optional)" name="ticker" defaultValue={asset?.ticker}/>
+          <InputField label="Quantity" type="number" step="0.001" min="0.001" max="999999999" required value={units} onChange={e=>setUnits(e.target.value)}/>
+          <InputField label="Rate (%)" type="number" name="rate" min="0" step="0.01" defaultValue={asset?.rate}/>
+          <InputField label="Start Date" name="start" type="date" defaultValue={asset?.start}/>
+          <InputField label="Maturity Date" name="maturity" type="date" defaultValue={asset?.maturity}/>
           <InputField label="Position" name="position" defaultValue={asset?.position} required pattern=".*\S.*" placeholder="Quantity or term" maxLength={50} />
           <InputField label="Details" name="detail" defaultValue={asset?.detail} placeholder="Rate or reference" maxLength={60} />
         </>}
+        {market&&<>
+          {category!=="Gold"&&<InputField label="Unit cost (optional)" name="cost" type="number" min="0" step="0.01" defaultValue={asset?.unitCost}/>}
+          <InputField label="Current unit price (LKR)" type="number" step="0.01" required min="0" max="999999999" value={price} onChange={e=>setPrice(e.target.value)}/>
+        </>}
         <div className="asset-amount relative">
-          {category === "Gold" ?
-            <InputField label="Amount" readOnly value={money(goldValue)} /> :
-            <InputField label={category === "Savings" ? "Account Balance (LKR)" : "Amount"} name="amount" defaultValue={asset && Math.abs(asset.amount)}
-              type="number" min="0.01" max="99999999999.99" step="0.01" required placeholder="100,000.00" />}
+          {market?<InputField label="Current market value" readOnly value={money(value)}/>:
+            <InputField label="Account Balance (LKR)" name="amount" defaultValue={asset?.balance}
+              type="number" min="0" max="99999999999.99" step="0.01" required/>}
           <span className="absolute right-2 bottom-4 text-xs">LKR</span>
         </div>
       </div>

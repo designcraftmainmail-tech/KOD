@@ -50,7 +50,7 @@ export default function LoanSummary({ loans, sponsors, date }: Props) {
           <h2>Active Loans</h2>
           <p><span className="text-xl"><CountUp value={active} /></span> / <CountUp value={loans.length} /></p>
         </article>
-        <FundingCard data={{ sponsors: sponsors.length, total: sponsors.reduce((sum, row) => sum + row.principal, 0) }} />
+        <FundingCard data={{ sponsors: sponsors.length, total: sponsors.reduce((sum, row) => sum + row.principal - row.paid, 0) }} />
         <article className="dash-panel small-stat">
           <span aria-hidden="true" className="text-xl text-green-500">$</span>
           <h2>Total Loan Amount</h2>

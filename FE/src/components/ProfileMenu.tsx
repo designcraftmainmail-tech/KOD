@@ -1,14 +1,19 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
+import { useAuth } from "../context/useAuth";
 import { useToast } from "../context/useToast";
 import NavIcon from "./NavIcon";
-import avatar from "../assets/profile-placeholder.svg";
+
+const menuItem = "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-full pl-6 hover:bg-white/10 focus-visible:bg-white/10 [&>svg]:fill-current [&>svg]:[fill-rule:evenodd]";
 
 export default function ProfileMenu() {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const toast = useToast();
+  const { state, logout } = useAuth();
+  const name = state.status === "authenticated" ? state.profile.fullName.trim() : "";
+  const initials = name.split(/\s+/).slice(0, 3).map(word => Array.from(word)[0]).join("").toUpperCase();
 
   useLayoutEffect(() => {
     const button = trigger.current;
@@ -44,9 +49,9 @@ export default function ProfileMenu() {
 
   return (
     <>
-      <button ref={trigger} type="button" aria-label="Profile menu" popoverTarget={id}
-        className="size-12 cursor-pointer overflow-hidden rounded-full border border-white hover:brightness-110 focus-visible:brightness-125">
-        <img src={avatar} alt="" className="size-full object-cover" />
+      <button ref={trigger} type="button" aria-label="Profile menu" title={name} popoverTarget={id}
+        className="grid size-12 cursor-pointer place-items-center overflow-hidden rounded-full border border-white bg-nav-item font-semibold hover:brightness-110 focus-visible:brightness-125">
+        <span aria-hidden="true" className={initials.length > 2 ? "text-xs" : "text-base"}>{initials}</span>
       </button>
       <div ref={menu} id={id} popover="auto" aria-label="Account"
         className="fixed inset-auto m-0 w-56 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/15 bg-linear-to-br from-field to-navbar p-3 text-sm text-white shadow-2xl"
@@ -56,17 +61,18 @@ export default function ProfileMenu() {
             event.currentTarget.hidePopover();
           }
         }}>
-        {(["Profile", "Settings"] as const).map(label => (
-          <button key={label} type="button" onClick={() => unavailable(label)}
-            className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-full pl-6 hover:bg-white/10 focus-visible:bg-white/10 [&>svg]:fill-current [&>svg]:[fill-rule:evenodd]">
-            <NavIcon name={label === "Profile" ? "borrowers" : "settings"} />
-            {label}
-          </button>
-        ))}
-        <Link to="/login" replace
-          className="mt-5 flex min-h-11 items-center justify-center gap-3 rounded-full border border-red-500 hover:bg-red-500/15 focus-visible:bg-red-500/15 [&>svg]:text-red-500">
-          Sign out <NavIcon name="logout" />
+        <Link to="/profile" className={menuItem} onClick={() => menu.current?.hidePopover()}>
+          <NavIcon name="borrowers" />
+          Profile
         </Link>
+        <button type="button" onClick={() => unavailable("Settings")} className={menuItem}>
+          <NavIcon name="settings" />
+          Settings
+        </button>
+        <button type="button" onClick={logout}
+          className="mt-5 flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-red-500 hover:bg-red-500/15 focus-visible:bg-red-500/15 [&>svg]:text-red-500">
+          Sign out <NavIcon name="logout" />
+        </button>
       </div>
     </>
   );

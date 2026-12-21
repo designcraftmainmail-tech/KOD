@@ -1,6 +1,7 @@
 import { useContext, useRef, useState } from "react";
-import { portfolio } from "../../data/dashboard";
-import { CountUp, DashboardProgress } from "./DashboardEntrance";
+
+import { DashboardProgress } from "../../context/dashboard-progress";
+import { CountUp } from "./DashboardEntrance";
 import PanelHeading from "./PanelHeading";
 
 const colors = {
@@ -27,14 +28,7 @@ function makeChart(holdings: readonly Holding[]) {
   return { segments, total };
 }
 
-const overview = makeChart(portfolio.map(([label, amount]) => [label, amount]));
-const savings = portfolio.find(([label]) => label === "Savings");
-const accounts: Holding[] = [...(savings?.[2] ?? [])];
-const remainder = (savings?.[1] ?? 0) - accounts.reduce((sum, [, amount]) => sum + amount, 0);
-if (remainder > 0) accounts.push(["Unallocated", remainder]);
-const breakdown = makeChart(accounts);
-
-type Segment = (typeof overview.segments)[number];
+type Segment = ReturnType<typeof makeChart>["segments"][number];
 
 function arcPath({ offset, share }: Segment) {
   function point(percent: number) {
@@ -47,18 +41,18 @@ function arcPath({ offset, share }: Segment) {
 
 type Totals = Record<"Stocks" | "Bonds" | "Gold" | "Savings" | "FD", number>;
 
-export default function PortfolioCard({ totals }: { totals?: Totals }) {
-  const details: Holding[] = totals ? [["FD", totals.FD], ["Savings AC", totals.Savings]] : [...(savings?.[2] ?? [])];
-  const chart = totals ? makeChart([
+export default function PortfolioCard({ totals, link }: { totals: Totals; link?: string }) {
+  const details: Holding[] = [["FD", totals.FD], ["Savings AC", totals.Savings]];
+  const chart = makeChart([
     ["Stocks", totals.Stocks], ["Bonds", totals.Bonds], ["Gold", totals.Gold],
     ["Savings", totals.Savings + totals.FD],
-  ]) : overview;
+  ]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
   return (
     <article className="dash-panel portfolio">
-      <PanelHeading title="Investment Portfolio" to={totals ? undefined : "/assets"} />
+      <PanelHeading title="Investment Portfolio" to={link} />
       <PortfolioDonut chart={chart} accounts={details} onSavings={() => {
         setOpen(true);
         dialog.current?.showModal();
@@ -70,13 +64,13 @@ export default function PortfolioCard({ totals }: { totals?: Totals }) {
           <button type="button" className="min-h-11 cursor-pointer rounded-full bg-field px-4 hover:bg-white/15"
             onClick={() => dialog.current?.close()}>← Back</button>
         </div>
-        {open && <PortfolioDonut chart={totals ? makeChart(details) : breakdown} />}
+        {open && <PortfolioDonut chart={makeChart(details)} />}
       </dialog>
     </article>
   );
 }
 
-function PortfolioDonut({ chart, accounts, onSavings }: { chart: typeof overview; accounts?: Holding[]; onSavings?: () => void }) {
+function PortfolioDonut({ chart, accounts, onSavings }: { chart: ReturnType<typeof makeChart>; accounts?: Holding[]; onSavings?: () => void }) {
   const { segments, total } = chart;
   const progress = useContext(DashboardProgress);
   const [preview, setPreview] = useState<Segment | null>(null);

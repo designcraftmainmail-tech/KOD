@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { transactions } from "../../data/dashboard";
+
 import PanelHeading from "./PanelHeading";
 import NavIcon from "../NavIcon";
 import Dropdown from "../Dropdown";
@@ -10,7 +10,7 @@ const sortOptions = [
   { value: "low", label: "Lowest" },
 ];
 
-export default function TransactionHistory() {
+export default function TransactionHistory({transactions}:{transactions:{id:string;title:string;detail:string;amount:number}[]}) {
   const [tab, setTab] = useState("All");
   const [sort, setSort] = useState("");
   const rows = transactions.filter(({ amount }) =>

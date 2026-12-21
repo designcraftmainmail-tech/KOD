@@ -1,5 +1,10 @@
 # React + TypeScript + Vite
 
+Open **Profile** from the avatar menu. Select **Change password** in the
+sidebar to load the form within the profile page. See
+[password management](../BE/PASSWORDS.md#change-password-from-the-profile-menu)
+for setup, re-verification, session invalidation and acceptance checks.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

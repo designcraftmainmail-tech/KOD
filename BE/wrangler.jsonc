@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kod-api",
+  "main": "src/index.ts",
+  "compatibility_flags": ["nodejs_compat"],
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "41201", "simple": { "limit": 8, "period": 60 } },
+    { "name": "PASSWORD_LIMIT", "namespace_id": "41202", "simple": { "limit": 3, "period": 60 } },
+    { "name": "MFA_LIMIT", "namespace_id": "41203", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "SESSIONS", "class_name": "SessionGuard" }]
+  },
+  "migrations": [{ "tag": "sessions-v1", "new_sqlite_classes": ["SessionGuard"] }],
+  "compatibility_date": "2026-12-01"
+}
