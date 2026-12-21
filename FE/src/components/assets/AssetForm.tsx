@@ -1,3 +1,4 @@
+import { monthCutoff } from "../../data/register";
 import { useState, type FormEvent } from "react";
 import { categories, marketValue, money, type Asset, type Category } from "../../data/assets";
 import DatePicker from "../DatePicker";
@@ -47,28 +48,28 @@ export default function AssetForm(props: Props) {
 
 function AccountNumber({ label, ending }: { label: string; ending?: string }) {
   return <InputField label={label} name="account" inputMode="numeric" pattern="[0-9]{4,24}"
-     placeholder={ending ? "•••• " + ending : "100235689"} />;
+     placeholder={ending ? "•••• " + ending : "Account number"} />;
 }
 
 function FixedDepositFields({ month, end, asset }: { month: string; end: string; asset?: Asset }) {
   const deposit = asset?.deposit;
   const [basis, setBasis] = useState(deposit?.basis ?? "Year");
   const [rateType, setRateType] = useState(deposit?.rateType ?? "Fixed Rate");
-  const start = month + "-14";
-  const maturity = String(Number(month.slice(0, 4)) + 1) + start.slice(4);
+  const start = monthCutoff(month);
+  const maturity = new Date(Date.UTC(Number(start.slice(0,4))+1, Number(start.slice(5,7))-1, Number(start.slice(8)))).toISOString().slice(0,10);
   return (
     <div className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2">
       <Choice label="Bank" initial={deposit?.bank} name="bank" items={banks} allowOther />
       <AccountNumber label="Bank Account Number" ending={deposit?.accountEnding} />
       <div className="asset-amount relative">
         <InputField label="Deposit Principal (LKR)" name="amount" defaultValue={asset?.amount} type="number" min="0.01"
-          max="99999999999.99" step="0.01" required placeholder="100,000.00" />
+          max="99999999999.99" step="0.01" required placeholder="0.00" />
         <span className="absolute right-2 bottom-4 text-xs">LKR</span>
       </div>
       <div className="grid content-start gap-2">
         <span>Interest Rate</span>
         <div className="term-line">
-          <InputField label="Interest rate in percent" name="interest" defaultValue={deposit?.interest} hideLabel type="number" required min="0" step="0.01" placeholder="7.5" />
+          <InputField label="Interest rate in percent" name="interest" defaultValue={deposit?.interest} hideLabel type="number" required min="0" step="0.01" placeholder="0.00" />
           <span>% /</span>
           <Dropdown<string> label="Interest period" value={basis} onChange={setBasis}
             options={["Year", "Month"].map(value => ({ value, label: value }))} />
@@ -187,19 +188,19 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
 
   return (
     <form className="grid gap-7" onSubmit={submit} onInput={() => setError("")}>
-      <InputField label="Holding Name" name="name" defaultValue={asset?.name} required pattern=".*\S.*" maxLength={70} placeholder="Kumar Darmasena" />
+      <InputField label="Holding Name" name="name" defaultValue={asset?.name} required pattern=".*\S.*" maxLength={70} placeholder="Holding name" />
       {category === "FD" ? <FixedDepositFields asset={asset} month={month} end={end.toISOString().slice(0, 10)} /> : <>
       <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2">
         {category === "Stocks" ? <>
           <Choice label="Ticker Symbol" name="ticker" initial={asset?.detail} items={tickers} allowOther />
-          <InputField label="Number of Shares" name="shares" value={units} onChange={e=>setUnits(e.target.value)} type="number" step="0.001" min="0.001" max="999999999" required placeholder="6500" />
+          <InputField label="Number of Shares" name="shares" value={units} onChange={e=>setUnits(e.target.value)} type="number" step="0.001" min="0.001" max="999999999" required placeholder="Quantity" />
           <Choice label="Buy / Sell" name="side" initial={asset && asset.amount < 0 ? "Sell" : "Buy"} items={["Buy", "Sell"]} />
         </> : category === "Gold" ? <>
           <Choice label="Gold Purity" name="purity" initial={asset?.gold?.purity} items={["24K", "22K", "21K", "18K", "14K", "9K"]} />
           <InputField label="Weight (grams)" type="number" step="0.001" min="0.001" max="999999" required
-            placeholder="8.15" value={weight} onChange={e => setWeight(e.target.value)} />
+            placeholder="0.000" value={weight} onChange={e => setWeight(e.target.value)} />
           <InputField label="Cost per gram (LKR)" type="number" step="0.01" min="0" max="99999999"
-            placeholder="100,000.00" value={cost} onChange={e => setCost(e.target.value)} />
+            placeholder="0.00" value={cost} onChange={e => setCost(e.target.value)} />
         </> : category === "Savings" ? <>
           <Choice label="Bank or Institution" initial={asset?.savings?.bank} name="bank" items={banks} allowOther />
           <AccountNumber label="Account Number" ending={asset?.savings?.accountEnding} />
@@ -229,7 +230,7 @@ function AssetFields({ category, rows, month, asset, editing, cancel, onSave, cl
       )}
       <div className="grid gap-2 sm:w-[48%]">
         <span>{dateLabel}</span>
-        <DatePicker label={dateLabel} name="date" min={month + "-01"} defaultValue={asset?.date ?? month + "-14"} max={end.toISOString().slice(0, 10)} />
+        <DatePicker label={dateLabel} name="date" min={month + "-01"} defaultValue={asset?.date ?? monthCutoff(month)} max={end.toISOString().slice(0, 10)} />
       </div>
       </>}
       {error && <p role="alert" className="text-red-300">{error}</p>}

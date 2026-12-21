@@ -37,6 +37,7 @@ export default function TransactionHistory({transactions}:{transactions:{id:stri
         />
       </div>
       <ul key={tab + sort} tabIndex={0} aria-label={tab + " transactions"} className="divide-y divide-white/15">
+        {!rows.length && <li className="py-6 text-center text-muted">No transactions</li>}
         {rows.map(row => (
           <li key={row.id} className="flex items-center gap-[1.4em] py-[.8em] text-[.93em]">
             <span className="grid size-[3.6em] shrink-0 place-items-center rounded-full bg-field [&>svg]:size-[1.3em]">

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { demoDate, type Payment } from "../../data/payments";
+import { asOf } from "../../data/register";
+import type { Payment } from "../../data/payments";
 import PaymentProfile from "./PaymentProfile";
 import { Link } from "react-router";
 
 type QueueEntry = Pick<Payment, "name" | "id" | "amount" | "category" | "date" | "status">;
 
-export default function PaymentQueue<T extends QueueEntry>({ rows, onView, today = demoDate, showPaymentsLink = false }: {
+export default function PaymentQueue<T extends QueueEntry>({ rows, onView, today = asOf, showPaymentsLink = false }: {
   rows: T[];
   onView: (row: T) => void;
   today?: string;

@@ -82,7 +82,7 @@ export default function PaymentDocument({ payment, edit, reverse, onClose }: Pro
           ]} />
         </>
       )}
-      <p className="mt-4 text-xs text-muted">Demo data · Not proof of payment</p>
+      <p className="mt-4 text-xs text-muted">Local record · Not proof of payment</p>
       <div className="mt-5 flex flex-wrap items-center justify-end gap-4 sm:gap-8">
         <button type="button" onClick={() => dialog.current?.close()}
           className="min-h-11 cursor-pointer rounded-full bg-white px-7 font-medium text-black hover:bg-neutral-200">Close</button>

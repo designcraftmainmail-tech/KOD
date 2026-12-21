@@ -62,7 +62,7 @@ export default function ActivityCard({ranges}:{ranges:ReturnType<typeof activity
                 <span key={key} className={color}>{label} · LKR {current[key].toLocaleString("en-US")}</span>
               ))}
             </>
-          ) : <span className="text-muted">Sample activity · LKR</span>}
+          ) : <span className="text-muted">Activity · LKR</span>}
         </div>
         <div className="grid flex-1 grid-cols-[4em_1fr] grid-rows-[1fr_auto] gap-x-2 gap-y-3">
           <div className="relative text-right text-muted" aria-hidden="true">

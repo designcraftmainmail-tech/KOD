@@ -63,8 +63,9 @@ export default function PaymentTable({ rows, onView }: { rows: Payment[]; onView
               <td><button className="size-10 cursor-pointer rounded-full text-2xl hover:bg-white/10" aria-label={"View " + row.receiptNo} onClick={() => onView(row)}>›</button></td>
             </tr>
           ))}
-          {Array.from({ length: current * 4 - filtered.length }, (_, i) => (
-            <tr key={i} aria-hidden="true" className="print:hidden"><td colSpan={8}>{!filtered.length && i === 0 && "No matching payments"}</td></tr>
+          {!filtered.length && <tr><td colSpan={8} className="text-center text-muted">No matching payments</td></tr>}
+          {Array.from({ length: current * 4 - (filtered.length || 1) }, (_, i) => (
+            <tr key={i} aria-hidden="true" className="print:hidden"><td colSpan={8} /></tr>
           ))}
         </tbody>
       </table></div>

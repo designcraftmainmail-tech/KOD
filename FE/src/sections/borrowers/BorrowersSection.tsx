@@ -67,7 +67,7 @@ export default function BorrowersSection() {
         setId(person.id);
         setRole(person.role);
         setSearch("");
-        toast("success", "Demo profile created for " + person.name);
+        toast("success", "Profile created for " + person.name);
       }} />}
       {editor && <CreateAccountDrawer people={people} initialRole={editor.role} existing={editor} close={() => setEditor(null)} save={person => {
         update(person);

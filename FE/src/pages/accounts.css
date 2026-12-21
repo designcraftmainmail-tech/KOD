@@ -1,0 +1,4 @@
+/* Keep the mobile opening balance out of the desktop loan-table layout. */
+@media (width >= 75rem), print {
+  .accounts-register .loan-scroll td:nth-child(5) small { display: none; }
+}

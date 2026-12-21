@@ -1,3 +1,4 @@
+import { monthCutoff } from "../../data/register";
 import { useRegister } from "../../context/register";
 import { matches, type Person } from "../../data/borrowers";
 import { choices, kinds, partyFor, products, project, type Agreement, type Due, type Kind } from "../../data/register";
@@ -40,7 +41,7 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, onAdd, 
   const [sms, setSms] = useState(false);
   const [method, setMethod] = useState("Bank Transfer");
   const [terms, setTerms] = useState<FundingTerms>({
-    total: 120000, interest: 12, basis: "Year", rate: "Fixed Rate", period: 3, unit: "Month",
+    total: 0, interest: 0, basis: "Year", rate: "Fixed Rate", period: 0, unit: "Month",
   });
   const [amount, setAmount] = useState<string | null>(null);
   const sponsor = kind==="Sponsor" || kind==="Borrowing";
@@ -49,7 +50,7 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, onAdd, 
   const phone=adding?mobile:selected?.phone??"";
   const number = phone.replace(/[\s()-]/g, "");
   const validPhone = /^\+?[0-9]{7,15}$/.test(number);
-  const lastDay = month==="2026-12"?19:new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+  const cutoff = monthCutoff(month);
   useEffect(() => { dialog.current?.showModal(); }, []);
 
   function close() {
@@ -132,7 +133,7 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, onAdd, 
               setKind(value);setProduct("");setFunding("0");setAdding(false);resetContact();
             }}/>
           </div>
-          <DatePicker label="Issue date" name="issue" min="1900-01-01" max={month + "-" + lastDay} defaultValue={month + "-14"} />
+          <DatePicker label="Issue date" name="issue" min="1900-01-01" max={cutoff} defaultValue={cutoff} />
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -162,7 +163,7 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, onAdd, 
           <div>Product<Dropdown label="Product" options={choices(products[kind])} value={product||products[kind][0]} onChange={setProduct}/></div>
           {!sponsor&&<div>Funding Source<Dropdown label="Funding source" value={funding} onChange={setFunding}
             options={[{value:"0",label:"Own funds"},...contracts.filter(a=>a.kind==="Sponsor"||a.kind==="Borrowing").map(a=>({value:String(a.key),label:a.code+" · "+a.product}))]}/></div>}
-          <InputField label="Opening Date" name="openingOn" type="date" max={month+"-"+lastDay}/>
+          <InputField label="Opening Date" name="openingOn" type="date" max={cutoff}/>
           <InputField label="Opening Balance (LKR)" type="number" name="opening" min="0" max={terms.total} step="0.01"/>
           <div>Calculation<Dropdown label="Calculation" options={choices(["Flat","Reducing","Manual"] as const)} value={calc} onChange={setCalc}/></div>
           <InputField label="Agreement Notes" name="agreementNotes"/>
@@ -191,7 +192,7 @@ export default function NewLoanDrawer({ sequence, month, initialProfile, onAdd, 
           </div>
           <div className="relative">
             <InputField label="Payment amount in LKR" hideLabel type="number" name="amount" required
-              min="0.01" max={terms.total} step="0.01" value={amount ?? terms.total.toFixed(2)}
+              min="0.01" max={terms.total} step="0.01" value={amount ?? (terms.total ? terms.total.toFixed(2) : "")}
               onChange={event => setAmount(event.target.value)} />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">LKR</span>
           </div>

@@ -48,7 +48,7 @@ export default function BorrowerDirectory() {
     setPeople(previous => [person, ...previous]);
     reset(person.role);
     setSelected(person.id);
-    toast("success", "Demo profile created for " + person.name);
+    toast("success", "Profile created for " + person.name);
   }
 
   return (

@@ -26,9 +26,9 @@ export default function PaymentDrawer({initial,reverse,agreement,onClose,onSave}
   const [interest,setInterest]=useState<string>();
   const [fee,setFee]=useState<string>();
   const accounts=ledger.filter(a=>a.active).map(a=>({value:String(a.id),label:a.name}));
-  const source=account||accounts[0]?.value;
+  const source=account||accounts[0]?.value||"";
   const targets=accounts.filter(a=>a.value!==source);
-  const target=destination||targets[0]?.value;
+  const target=destination||targets[0]?.value||"";
   const allocate=kind==="Repay"||kind==="Payout";
   const linked=allocate||kind==="Disburse"||kind==="Fund";
   const asset=kind.startsWith("Asset");
@@ -62,7 +62,7 @@ export default function PaymentDrawer({initial,reverse,agreement,onClose,onSave}
           interest:allocate?cents(int):0,fees:allocate?cents(fees):0}),
         id:initial?.id??crypto.randomUUID(),receiptNo:field("receiptNo"),date:field("date"),
         status:reverse?"Confirmed":status,memo:field("memo"),reversalOf:reverse?.id??"",
-        recordedBy:initial?.recordedBy??"Demo operator",confirmedBy:reverse||status==="Confirmed"?"Demo operator":"",
+        recordedBy:initial?.recordedBy??"Local entry",confirmedBy:reverse||status==="Confirmed"?"Local entry":"",
         createdAt:initial?.createdAt??now,receipt,
       };
       const accountIds=[row.account,...(row.kind==="Transfer"?[row.destination]:[])];
@@ -82,8 +82,12 @@ export default function PaymentDrawer({initial,reverse,agreement,onClose,onSave}
           <div>Account<Dropdown label="Account" options={accounts} value={source} onChange={v=>{setAccount(v);setDestination("")}}/></div>
           {kind==="Transfer"&&<div>Destination<Dropdown label="Destination" options={targets} value={target} onChange={setDestination}/></div>}
           {general&&<InputField label="Category" name="category" required defaultValue={initial?.category} placeholder={kind==="Expense"?"Rent, Utilities…":"Service fees, Commission…"}/>}
-          {asset&&<div>Asset<Dropdown label="Asset" value={assetId||assets[0]?.id} options={assets.map(a=>({value:a.id,label:a.code+" · "+a.name}))} onChange={setAsset}/></div>}
-          {linked&&<div>Agreement<Dropdown label="Agreement" value={String(selected?.key)} options={agreements.map(a=>({value:String(a.key),label:a.code+" · "+people.find(p=>p.partyId===a.partyId)?.name}))} onChange={v=>{setContract(v);reset()}}/></div>}
+          {asset&&<div>Asset<Dropdown label="Asset" value={assetId||assets[0]?.id||""} options={assets.map(a=>({value:a.id,label:a.code+" · "+a.name}))} onChange={setAsset}/></div>}
+          {linked&&<div>Agreement<Dropdown label="Agreement" value={String(selected?.key??"")} options={agreements.map(a=>({value:String(a.key),label:a.code+" · "+people.find(p=>p.partyId===a.partyId)?.name}))} onChange={v=>{setContract(v);reset()}}/></div>}
+          {!accounts.length && <p className="col-span-full text-sm text-muted">Add an active account to record a payment.</p>}
+          {linked&&!selected && <p className="col-span-full text-sm text-muted">No matching agreements.</p>}
+          {asset&&!assets.length && <p className="col-span-full text-sm text-muted">No assets available.</p>}
+          {kind==="Transfer"&&!targets.length && <p className="col-span-full text-sm text-muted">A transfer requires two active accounts.</p>}
           {linked&&selected&&<p className="col-span-full text-sm text-muted">
             {selected.product} · Principal LKR {cash(selected.principal)} · Scheduled principal remaining LKR {cash(selected.dues.reduce((sum,d)=>sum+remaining(journal,d).principal,0))}
           </p>}

@@ -1,3 +1,4 @@
+import { asOf } from "../../data/register";
 import { partyFor } from "../../data/register";
 import { partyTypes, matches, type PartyType } from "../../data/borrowers";
 import { useEffect, useRef, useState } from "react";
@@ -150,7 +151,7 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
       <InputField label="Email / Username" defaultValue={existing?.email} required={!existing} name="email" pattern=".*\S.*" placeholder="Email or username" />
       {existing && <div>
         <h3>Date of birth</h3>
-        {hasBirthday ? <DatePicker name="birthday" label="Date of birth" min="1900-01-01" max="2026-12-14" defaultValue={existing.birthday || "1995-01-01"} />
+        {hasBirthday ? <DatePicker name="birthday" label="Date of birth" min="1900-01-01" max={asOf} defaultValue={existing.birthday || asOf} />
           : <button type="button" className="dash-chip" onClick={() => setHasBirthday(true)}>Add date of birth</button>}
       </div>}
       <div className="grid gap-2">
@@ -168,7 +169,7 @@ function AccountForm({ people, initialRole, existing, save, clear }: Omit<Props,
         <legend className="mb-2">Phone Number</legend>
         <div className="grid grid-cols-[4.5rem_1fr] gap-2">
           <span className="grid place-items-center rounded-2xl bg-field text-muted">+94</span>
-          <InputField hideLabel label="Phone number after +94" type="tel" required maxLength={15} placeholder="71 7474 448"
+          <InputField hideLabel label="Phone number after +94" type="tel" required maxLength={15} placeholder="Mobile number"
             value={number} onChange={event => setNumber(event.target.value)} />
         </div>
       </fieldset>

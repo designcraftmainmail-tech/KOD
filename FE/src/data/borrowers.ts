@@ -1,4 +1,4 @@
-import { project, asOf } from "./register";
+import { project, monthCutoff } from "./register";
 import type { Loan } from "./loans";
 
 export type Instalment = { id: string; date: string; amount: number; principal: number; sequence:number; loanId: string };
@@ -27,7 +27,7 @@ export type Person = {
 
 export function balances(person: Person, month: string) {
   const entries = person.payments.filter(item => item.date.slice(0, 7) <= month);
-  const cutoff = month===asOf.slice(0,7)?asOf:month+"-"+new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
+  const cutoff = monthCutoff(month);
   return person.loans.filter(loan => (loan.agreement?.openingOn || loan.issued) <= cutoff).map(loan => {
     if (!loan.agreement) return loan;
     const dues=loan.agreement.dues.map(d=>{

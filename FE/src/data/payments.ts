@@ -1,3 +1,4 @@
+import { asOf } from "./register.ts";
 import type { Period } from "./dashboard";
 
 export type FundingTerms = {
@@ -14,13 +15,13 @@ export type Payment = import("./journal").Entry & {
   original:string; allocation?:{interest:number;fees:number};
 };
 
-export const demoDate = "2026-12-19";
+const currentMonth = new Date(asOf);
 
 const monthName = (date: Date, month: "short" | "long") =>
   date.toLocaleString("en-US", { month, timeZone: "UTC" });
 
 export const months = Array.from({ length: 36 }, (_, i) => {
-  const date = new Date(Date.UTC(2026, 11 - i, 1));
+  const date = new Date(Date.UTC(currentMonth.getUTCFullYear(), currentMonth.getUTCMonth() - i, 1));
   const year = date.getUTCFullYear();
   return {
     value: date.toISOString().slice(0, 7),

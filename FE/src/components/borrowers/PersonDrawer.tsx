@@ -1,3 +1,4 @@
+import { asOf } from "../../data/register";
 import { useEffect, useRef, useState } from "react";
 import type { Person } from "../../data/borrowers";
 import InputField from "../InputField";
@@ -27,7 +28,7 @@ export default function PersonDrawer({ person, save, close }: Props) {
         <InputField name="nic" label="NIC" pattern=".*\S.*" defaultValue={person.nic} />
         <div>
           <h3>Date of birth</h3>
-          {hasBirthday ? <DatePicker name="birthday" label="Date of birth" min="1900-01-01" max="2026-12-14" defaultValue={person.birthday || "1995-01-01"} />
+          {hasBirthday ? <DatePicker name="birthday" label="Date of birth" min="1900-01-01" max={asOf} defaultValue={person.birthday || asOf} />
             : <button type="button" className="dash-chip" onClick={() => setHasBirthday(true)}>Add date of birth</button>}
         </div>
         <InputField name="address" label="Address" required pattern=".*\S.*" defaultValue={person.address} />

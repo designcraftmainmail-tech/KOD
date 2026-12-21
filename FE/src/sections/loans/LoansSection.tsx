@@ -1,4 +1,5 @@
 import PaymentDrawer from "../../components/payments/PaymentDrawer";
+import { monthCutoff } from "../../data/register";
 import { balances } from "../../data/borrowers";
 import { useRegister } from "../../context/register";
 import { useRef, useState } from "react";
@@ -38,7 +39,7 @@ export default function LoansSection() {
   const [filter, setFilter] = useState({ id: "", revision: 0 });
   const table = useRef<HTMLDivElement>(null);
   const toast = useToast();
-  const today = new Date(month + "-19T00:00:00");
+  const today = new Date(monthCutoff(month) + "T00:00:00");
   const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
   const all = people.flatMap(p=>balances(p,month));
   const sponsors = all.filter(l=>l.agreement?.kind==="Sponsor" || l.agreement?.kind==="Borrowing");
@@ -83,7 +84,7 @@ export default function LoansSection() {
       {creating && <NewLoanDrawer month={month} sequence={Math.max(0,...contracts.map(a=>a.key))+1} initialProfile={profile}
         onClose={() => setCreating(false)} onAdd={(loan, target) => {
           showTable(target);
-          toast("success", "Demo agreement added for " + loan.name);
+          toast("success", "Agreement added for " + loan.name);
         }} />}
     </section>
   );
